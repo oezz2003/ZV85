@@ -1,0 +1,63 @@
+services:
+  # Next.js Full-Stack Application
+  zv85-app:
+    build:
+      context: ./my-shope
+      dockerfile: Dockerfile
+    container_name: zv85-boutique-web
+    restart: unless-stopped
+    ports:
+      - "${APP_PORT:-3001}:3000"
+    environment:
+      - NODE_ENV=production
+      - ADMIN_USERNAME=${ADMIN_USERNAME:-admin}
+      - ADMIN_PASSWORD=${ADMIN_PASSWORD:-zv85vip2026}
+      - DATABASE_URL=postgresql://${POSTGRES_USER:-zv85_admin}:${POSTGRES_PASSWORD:-zv85_secret_pass}@postgres:5432/${POSTGRES_DB:-zv85_db}?schema=public
+    volumes:
+      # Persistent Storage for uploaded piece photos & logos
+      - uploads_storage:/app/public/uploads
+      # Persistent Storage for boutique data (leads, partner applications, consignments)
+      - app_data:/app/src/data
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks:
+      - zv85-network
+
+  # PostgreSQL Relational Database Service
+  postgres:
+    image: postgres:16-alpine
+    container_name: zv85-postgres-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-zv85_admin}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-zv85_secret_pass}
+      POSTGRES_DB: ${POSTGRES_DB:-zv85_db}
+    ports:
+      - "${POSTGRES_PORT:-5433}:5432"
+    volumes:
+      # Persistent volume for relational database
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-zv85_admin} -d ${POSTGRES_DB:-zv85_db}"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+    networks:
+      - zv85-network
+
+volumes:
+  # Volume for uploaded images (watches, bags, brand logos)
+  uploads_storage:
+    name: zv85_uploads_storage
+  # Volume for JSON/file based persistence
+  app_data:
+    name: zv85_app_data
+  # Volume for PostgreSQL database storage
+  postgres_data:
+    name: zv85_postgres_data
+
+networks:
+  zv85-network:
+    name: zv85_network
+    driver: bridge

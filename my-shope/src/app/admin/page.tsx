@@ -1,0 +1,1267 @@
+"use client";
+
+import Link from "next/link";
+import { useState, useRef, useEffect } from "react";
+import { 
+  Package, 
+  PlusCircle, 
+  Search, 
+  ArrowLeft, 
+  Eye, 
+  Trash2, 
+  TrendingUp, 
+  Upload,
+  FolderPlus,
+  Layers,
+  Users,
+  Store,
+  Mail,
+  CheckCircle,
+  Tag,
+  DollarSign,
+  MessageCircle,
+  Image as ImageIcon,
+  Lock,
+  LogOut,
+  ShieldCheck,
+  Send,
+  Share2,
+  Sparkles,
+  Globe
+} from "lucide-react";
+import { PRODUCTS, BRANDS as INITIAL_BRANDS, Product } from "@/data/siteData";
+
+export default function AdminDashboard() {
+  // Authentication states
+  const [isAuthenticated, setIsAuthenticated] = useState<boolean | null>(null);
+  const [usernameInput, setUsernameInput] = useState("");
+  const [passwordInput, setPasswordInput] = useState("");
+  const [authError, setAuthError] = useState("");
+  const [authLoading, setAuthLoading] = useState(false);
+
+  // Dashboard states
+  const [products, setProducts] = useState<Product[]>(PRODUCTS);
+  const [categories, setCategories] = useState<string[]>(["WATCHES", "BAGS", "JEWELRY", "ACCESSORIES"]);
+  const [brands, setBrands] = useState(INITIAL_BRANDS);
+  const [leads, setLeads] = useState<any[]>([]);
+  const [partnerApps, setPartnerApps] = useState<any[]>([]);
+  const [sellSubmissions, setSellSubmissions] = useState<any[]>([]);
+  const [affiliates, setAffiliates] = useState<any[]>([]);
+
+  const [searchTerm, setSearchTerm] = useState("");
+  const [activeTab, setActiveTab] = useState<"products" | "sell-submissions" | "partners" | "affiliates" | "leads" | "brands" | "categories">("products");
+  
+  // New product form
+  const [showAddModal, setShowAddModal] = useState(false);
+  const [newTitle, setNewTitle] = useState("");
+  const [newBrand, setNewBrand] = useState("");
+  const [newCategory, setNewCategory] = useState<string>("WATCHES");
+  const [newPrice, setNewPrice] = useState("");
+  const [newDescription, setNewDescription] = useState("");
+  const [newImg, setNewImg] = useState("");
+  const [uploading, setUploading] = useState(false);
+  const fileInputRef = useRef<HTMLInputElement>(null);
+
+  // New category form
+  const [newCatName, setNewCatName] = useState("");
+
+  // New Brand Form (with Logo Upload)
+  const [showAddBrandModal, setShowAddBrandModal] = useState(false);
+  const [brandName, setBrandName] = useState("");
+  const [brandLogo, setBrandLogo] = useState("");
+  const [brandUploading, setBrandUploading] = useState(false);
+  const brandFileInputRef = useRef<HTMLInputElement>(null);
+
+  // Check auth session on load
+  useEffect(() => {
+    fetch("/api/admin-auth")
+      .then((res) => res.json())
+      .then((data) => {
+        setIsAuthenticated(!!data.authenticated);
+      })
+      .catch(() => {
+        setIsAuthenticated(false);
+      });
+  }, []);
+
+  // Load Leads, Partner Applications, and Sell Submissions once authenticated
+  useEffect(() => {
+    if (!isAuthenticated) return;
+
+    fetch("/api/leads")
+      .then((res) => res.json())
+      .then((data) => {
+        if (Array.isArray(data)) setLeads(data);
+      })
+      .catch(console.error);
+
+    fetch("/api/partners")
+      .then((res) => res.json())
+      .then((data) => {
+        if (Array.isArray(data)) setPartnerApps(data);
+      })
+      .catch(console.error);
+
+    fetch("/api/sell-submissions")
+      .then((res) => res.json())
+      .then((data) => {
+        if (Array.isArray(data)) setSellSubmissions(data);
+      })
+      .catch(console.error);
+
+    fetch("/api/affiliates")
+      .then((res) => res.json())
+      .then((data) => {
+        if (Array.isArray(data)) setAffiliates(data);
+      })
+      .catch(console.error);
+  }, [isAuthenticated]);
+
+  const handleLogin = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setAuthLoading(true);
+    setAuthError("");
+
+    try {
+      const res = await fetch("/api/admin-auth", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          username: usernameInput,
+          password: passwordInput,
+        }),
+      });
+
+      const data = await res.json();
+      if (data.success) {
+        setIsAuthenticated(true);
+      } else {
+        setAuthError(data.error || "Invalid username or password");
+      }
+    } catch (err: any) {
+      setAuthError(err.message || "An error occurred during authentication");
+    } finally {
+      setAuthLoading(false);
+    }
+  };
+
+  const handleLogout = async () => {
+    try {
+      await fetch("/api/admin-auth", { method: "DELETE" });
+      setIsAuthenticated(false);
+      setUsernameInput("");
+      setPasswordInput("");
+    } catch (err) {
+      console.error(err);
+    }
+  };
+
+  const filteredProducts = products.filter(
+    (p) =>
+      p.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      p.brand.toLowerCase().includes(searchTerm.toLowerCase())
+  );
+
+  const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>, isBrand = false) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    if (isBrand) setBrandUploading(true);
+    else setUploading(true);
+
+    try {
+      const formData = new FormData();
+      formData.append("file", file);
+
+      const res = await fetch("/api/upload", {
+        method: "POST",
+        body: formData,
+      });
+
+      const data = await res.json();
+      if (data.url) {
+        if (isBrand) setBrandLogo(data.url);
+        else setNewImg(data.url);
+      } else {
+        alert("Upload failed");
+      }
+    } catch (err) {
+      console.error(err);
+      alert("Error uploading image");
+    } finally {
+      if (isBrand) setBrandUploading(false);
+      else setUploading(false);
+    }
+  };
+
+  const handleAddProduct = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!newTitle) return;
+
+    const slug = newTitle.toLowerCase().replace(/[^a-z0-9]+/g, "-");
+    const item: Product = {
+      id: slug,
+      name: newTitle,
+      brand: newBrand || "Boutique Selection",
+      category: newCategory as any,
+      price: newPrice.startsWith("EGP") ? newPrice : `EGP ${newPrice}`,
+      href: `/products/${slug}`,
+      image: newImg || "https://images.unsplash.com/photo-1522335789203-aabd1fc54bc9?auto=format&fit=crop&q=80&w=800",
+      description: newDescription || undefined,
+    };
+
+    setProducts([item, ...products]);
+    setShowAddModal(false);
+    setNewTitle("");
+    setNewBrand("");
+    setNewPrice("");
+    setNewDescription("");
+    setNewImg("");
+  };
+
+  const handleAddBrand = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!brandName) return;
+
+    const newB = {
+      name: brandName,
+      count: "1 piece in now",
+      image: brandLogo || "https://images.unsplash.com/photo-1522335789203-aabd1fc54bc9?auto=format&fit=crop&q=80&w=800",
+      href: "/collections/all",
+    };
+
+    setBrands([...brands, newB]);
+    setShowAddBrandModal(false);
+    setBrandName("");
+    setBrandLogo("");
+  };
+
+  const handleAddCategory = (e: React.FormEvent) => {
+    e.preventDefault();
+    const formatted = newCatName.trim().toUpperCase();
+    if (formatted && !categories.includes(formatted)) {
+      setCategories([...categories, formatted]);
+      setNewCatName("");
+    }
+  };
+
+  const handleDeleteCategory = (cat: string) => {
+    if (confirm(`Delete category "${cat}"?`)) {
+      setCategories(categories.filter((c) => c !== cat));
+    }
+  };
+
+  const handleDelete = (id: string) => {
+    if (confirm("Are you sure you want to remove this piece from inventory?")) {
+      setProducts(products.filter((p) => p.id !== id));
+    }
+  };
+
+  // Loading state
+  if (isAuthenticated === null) {
+    return (
+      <div className="min-h-screen bg-[#f6f2ec] flex items-center justify-center">
+        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-[#2a201c]" />
+      </div>
+    );
+  }
+
+  // Login Gate
+  if (!isAuthenticated) {
+    return (
+      <div className="min-h-screen bg-[#f6f2ec] text-[#2a201c] flex flex-col justify-center items-center px-4">
+        <div className="w-full max-w-md bg-[#fdfbf7] border border-[#e2d8cb] rounded-3xl p-8 space-y-6 shadow-xl">
+          <div className="text-center space-y-2">
+            <div className="size-12 rounded-full bg-[#efe9e0] border border-[#e2d8cb] mx-auto flex items-center justify-center text-[#2a201c]">
+              <Lock className="size-5" />
+            </div>
+            <h1 className="font-display text-2xl font-bold tracking-tight text-[#2a201c]">
+              ZV85 Boutique
+            </h1>
+            <p className="text-xs text-[#8c7361] uppercase tracking-wider font-semibold">
+              Restricted Concierge &amp; Admin Portal
+            </p>
+          </div>
+
+          {authError && (
+            <div className="p-3 rounded-xl bg-red-50 border border-red-200 text-xs text-red-700 text-center font-medium">
+              {authError}
+            </div>
+          )}
+
+          <form onSubmit={handleLogin} className="space-y-4">
+            <div>
+              <label className="block text-xs uppercase tracking-wider text-[#5c4738] font-bold mb-1.5">
+                Username
+              </label>
+              <input
+                type="text"
+                required
+                autoComplete="username"
+                value={usernameInput}
+                onChange={(e) => setUsernameInput(e.target.value)}
+                placeholder="admin"
+                className="w-full bg-[#efe9e0]/80 border border-[#e2d8cb] rounded-xl px-4 py-2.5 text-sm text-[#2a201c] focus:outline-none focus:border-[#2a201c] focus:bg-white transition"
+              />
+            </div>
+
+            <div>
+              <label className="block text-xs uppercase tracking-wider text-[#5c4738] font-bold mb-1.5">
+                Password
+              </label>
+              <input
+                type="password"
+                required
+                autoComplete="current-password"
+                value={passwordInput}
+                onChange={(e) => setPasswordInput(e.target.value)}
+                placeholder="••••••••••••"
+                className="w-full bg-[#efe9e0]/80 border border-[#e2d8cb] rounded-xl px-4 py-2.5 text-sm text-[#2a201c] focus:outline-none focus:border-[#2a201c] focus:bg-white transition"
+              />
+            </div>
+
+            <button
+              type="submit"
+              disabled={authLoading}
+              className="w-full mt-2 py-3 rounded-xl bg-[#2a201c] text-[#f6f2ec] text-xs uppercase font-bold tracking-widest hover:bg-[#43342d] transition shadow-md cursor-pointer flex items-center justify-center gap-2"
+            >
+              {authLoading ? (
+                <span>Verifying...</span>
+              ) : (
+                <>
+                  <ShieldCheck className="size-4 text-[#c5eef2]" />
+                  <span>Authenticate Session</span>
+                </>
+              )}
+            </button>
+          </form>
+
+          <div className="text-center pt-2">
+            <Link
+              href="/"
+              className="inline-flex items-center gap-1.5 text-xs text-[#8c7361] hover:text-[#2a201c] transition font-medium"
+            >
+              <ArrowLeft className="size-3.5" />
+              <span>Return to Boutique</span>
+            </Link>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  // Authenticated Dashboard
+  return (
+    <div className="min-h-screen bg-[#f6f2ec] text-[#2a201c] flex flex-col">
+      {/* Admin Top Navigation */}
+      <header className="border-b border-[#e2d8cb] bg-[#efe9e0] px-6 py-4 sticky top-0 z-40">
+        <div className="mx-auto max-w-7xl flex items-center justify-between">
+          <div className="flex items-center gap-4">
+            <Link
+              href="/"
+              className="inline-flex items-center gap-2 text-xs uppercase tracking-widest text-[#5c4738] hover:text-[#2a201c] transition font-bold"
+            >
+              <ArrowLeft className="size-4" />
+              <span>Back to Boutique</span>
+            </Link>
+            <div className="h-4 w-px bg-[#e2d8cb]" />
+            <div className="flex items-center gap-2">
+              <span className="size-2 rounded-full bg-emerald-600 animate-pulse" />
+              <span className="font-display font-bold text-lg text-[#2a201c]">ZV85 Boutique Command Center</span>
+            </div>
+          </div>
+
+          <div className="flex items-center gap-4">
+            <span className="text-xs px-3 py-1 rounded-full bg-[#c5eef2] text-[#2a201c] border border-[#9edae1] font-semibold hidden sm:inline">
+              Direct Inquiries Mode
+            </span>
+            <button
+              onClick={handleLogout}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-[#e2d8cb] bg-[#fdfbf7] text-xs font-bold text-[#5c4738] hover:text-[#2a201c] hover:border-[#2a201c] transition cursor-pointer"
+            >
+              <LogOut className="size-3.5" />
+              <span>Sign Out</span>
+            </button>
+          </div>
+        </div>
+      </header>
+
+      {/* Main Workspace */}
+      <div className="flex-1 mx-auto max-w-7xl w-full p-6 space-y-8">
+        
+        {/* KPI Cards */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
+          <div className="p-5 rounded-2xl bg-[#fdfbf7] border border-[#e2d8cb] space-y-2 shadow-sm">
+            <div className="flex items-center justify-between text-[#8c7361]">
+              <span className="text-xs uppercase tracking-wider font-semibold">Sell / Appraisal</span>
+              <DollarSign className="size-4 text-[#2a201c]" />
+            </div>
+            <p className="text-3xl font-display font-bold text-[#2a201c]">{sellSubmissions.length}</p>
+            <p className="text-xs text-amber-700 font-semibold">Pending Appraisal</p>
+          </div>
+
+          <div className="p-5 rounded-2xl bg-[#fdfbf7] border border-[#e2d8cb] space-y-2 shadow-sm">
+            <div className="flex items-center justify-between text-[#8c7361]">
+              <span className="text-xs uppercase tracking-wider font-semibold">Dealers / Partners</span>
+              <Store className="size-4 text-[#2a201c]" />
+            </div>
+            <p className="text-3xl font-display font-bold text-[#2a201c]">
+              {partnerApps.length}
+            </p>
+            <p className="text-xs text-[#5c4738]">Marketplace</p>
+          </div>
+
+          <div className="p-5 rounded-2xl bg-[#fdfbf7] border border-[#e2d8cb] space-y-2 shadow-sm">
+            <div className="flex items-center justify-between text-[#8c7361]">
+              <span className="text-xs uppercase tracking-wider font-semibold">Affiliate Team</span>
+              <Share2 className="size-4 text-[#2a201c]" />
+            </div>
+            <p className="text-3xl font-display font-bold text-[#2a201c]">
+              {affiliates.length}
+            </p>
+            <p className="text-xs text-indigo-700 font-semibold">Creators &amp; Marketing</p>
+          </div>
+
+          <div className="p-5 rounded-2xl bg-[#fdfbf7] border border-[#e2d8cb] space-y-2 shadow-sm">
+            <div className="flex items-center justify-between text-[#8c7361]">
+              <span className="text-xs uppercase tracking-wider font-semibold">VIP Leads</span>
+              <Mail className="size-4 text-[#2a201c]" />
+            </div>
+            <p className="text-3xl font-display font-bold text-[#2a201c]">
+              {leads.length}
+            </p>
+            <p className="text-xs text-emerald-700 font-semibold">Subscribed</p>
+          </div>
+
+          <div className="p-5 rounded-2xl bg-[#fdfbf7] border border-[#e2d8cb] space-y-2 shadow-sm">
+            <div className="flex items-center justify-between text-[#8c7361]">
+              <span className="text-xs uppercase tracking-wider font-semibold">Active Inventory</span>
+              <Package className="size-4 text-[#2a201c]" />
+            </div>
+            <p className="text-3xl font-display font-bold text-[#2a201c]">{products.length}</p>
+            <p className="text-xs text-emerald-700 font-semibold">100% Certified</p>
+          </div>
+        </div>
+
+        {/* Tab Buttons */}
+        <div className="flex border-b border-[#e2d8cb] gap-8 overflow-x-auto pb-1 no-scrollbar">
+          <button
+            onClick={() => setActiveTab("products")}
+            className={`pb-4 text-sm font-bold tracking-wider uppercase transition cursor-pointer shrink-0 border-b-2 ${
+              activeTab === "products"
+                ? "border-[#2a201c] text-[#2a201c]"
+                : "border-transparent text-[#8c7361] hover:text-[#2a201c]"
+            }`}
+          >
+            Vault Pieces ({products.length})
+          </button>
+
+          <button
+            onClick={() => setActiveTab("sell-submissions")}
+            className={`pb-4 text-sm font-bold tracking-wider uppercase transition cursor-pointer shrink-0 border-b-2 ${
+              activeTab === "sell-submissions"
+                ? "border-[#2a201c] text-[#2a201c]"
+                : "border-transparent text-[#8c7361] hover:text-[#2a201c]"
+            }`}
+          >
+            Sell Requests ({sellSubmissions.length})
+          </button>
+
+          <button
+            onClick={() => setActiveTab("partners")}
+            className={`pb-4 text-sm font-bold tracking-wider uppercase transition cursor-pointer shrink-0 border-b-2 ${
+              activeTab === "partners"
+                ? "border-[#2a201c] text-[#2a201c]"
+                : "border-transparent text-[#8c7361] hover:text-[#2a201c]"
+            }`}
+          >
+            Marketplace Apps ({partnerApps.length})
+          </button>
+
+          <button
+            onClick={() => setActiveTab("affiliates")}
+            className={`pb-4 text-sm font-bold tracking-wider uppercase transition cursor-pointer shrink-0 border-b-2 ${
+              activeTab === "affiliates"
+                ? "border-[#2a201c] text-[#2a201c]"
+                : "border-transparent text-[#8c7361] hover:text-[#2a201c]"
+            }`}
+          >
+            Affiliate Team ({affiliates.length})
+          </button>
+
+          <button
+            onClick={() => setActiveTab("leads")}
+            className={`pb-4 text-sm font-bold tracking-wider uppercase transition cursor-pointer shrink-0 border-b-2 ${
+              activeTab === "leads"
+                ? "border-[#2a201c] text-[#2a201c]"
+                : "border-transparent text-[#8c7361] hover:text-[#2a201c]"
+            }`}
+          >
+            VIP Leads ({leads.length})
+          </button>
+
+          <button
+            onClick={() => setActiveTab("brands")}
+            className={`pb-4 text-sm font-bold tracking-wider uppercase transition cursor-pointer shrink-0 border-b-2 ${
+              activeTab === "brands"
+                ? "border-[#2a201c] text-[#2a201c]"
+                : "border-transparent text-[#8c7361] hover:text-[#2a201c]"
+            }`}
+          >
+            Brands &amp; Logos ({brands.length})
+          </button>
+
+          <button
+            onClick={() => setActiveTab("categories")}
+            className={`pb-4 text-sm font-bold tracking-wider uppercase transition cursor-pointer shrink-0 border-b-2 ${
+              activeTab === "categories"
+                ? "border-[#2a201c] text-[#2a201c]"
+                : "border-transparent text-[#8c7361] hover:text-[#2a201c]"
+            }`}
+          >
+            Categories ({categories.length})
+          </button>
+        </div>
+
+        {/* TAB 1: INVENTORY */}
+        {activeTab === "products" && (
+          <div className="space-y-6">
+            <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-4">
+              <div className="relative flex-1 max-w-md">
+                <Search className="size-4 text-[#8c7361] absolute left-3.5 top-1/2 -translate-y-1/2" />
+                <input
+                  type="text"
+                  placeholder="Search pieces or brands..."
+                  value={searchTerm}
+                  onChange={(e) => setSearchTerm(e.target.value)}
+                  className="w-full bg-[#fdfbf7] border border-[#e2d8cb] rounded-xl pl-10 pr-4 py-2.5 text-sm text-[#2a201c] focus:outline-none focus:border-[#9edae1]"
+                />
+              </div>
+
+              <button
+                onClick={() => setShowAddModal(true)}
+                className="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-[#2a201c] text-sm font-bold text-[#f6f2ec] uppercase hover:bg-[#43342d] transition shadow-md cursor-pointer"
+              >
+                <PlusCircle className="size-4 text-[#c5eef2]" />
+                <span>Add New Piece</span>
+              </button>
+            </div>
+
+            {/* Table */}
+            <div className="rounded-2xl border border-[#e2d8cb] bg-[#fdfbf7] overflow-hidden shadow-sm">
+              <div className="overflow-x-auto">
+                <table className="w-full text-left text-sm">
+                  <thead className="bg-[#efe9e0] border-b border-[#e2d8cb] text-xs uppercase tracking-wider text-[#5c4738] font-bold">
+                    <tr>
+                      <th className="py-4 px-6">Piece</th>
+                      <th className="py-4 px-6">Category</th>
+                      <th className="py-4 px-6">Brand</th>
+                      <th className="py-4 px-6">Price</th>
+                      <th className="py-4 px-6 text-right">Actions</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-[#e2d8cb]">
+                    {filteredProducts.map((p) => (
+                      <tr key={p.id} className="hover:bg-[#efe9e0]/40 transition">
+                        <td className="py-4 px-6 flex items-center gap-4">
+                          <img
+                            src={p.image}
+                            alt={p.name}
+                            className="size-12 rounded-lg bg-[#efe9e0] object-contain p-1 border border-[#e2d8cb]"
+                          />
+                          <div>
+                            <p className="font-semibold text-[#2a201c] line-clamp-1">{p.name}</p>
+                            <span className="text-xs text-[#8c7361]">{p.id}</span>
+                          </div>
+                        </td>
+                        <td className="py-4 px-6">
+                          <span className="px-2.5 py-1 rounded-full text-xs font-semibold bg-[#efe9e0] text-[#5c4738] border border-[#e2d8cb]">
+                            {p.category}
+                          </span>
+                        </td>
+                        <td className="py-4 px-6 text-[#2a201c] font-medium">
+                          {p.brand}
+                        </td>
+                        <td className="py-4 px-6 font-display font-bold text-[#2a201c]">
+                          {p.price}
+                        </td>
+                        <td className="py-4 px-6 text-right space-x-2">
+                          <Link
+                            href={p.href}
+                            target="_blank"
+                            className="p-2 inline-flex items-center rounded-lg hover:bg-[#efe9e0] text-[#5c4738] hover:text-[#2a201c] transition"
+                            title="Preview Piece"
+                          >
+                            <Eye className="size-4" />
+                          </Link>
+                          <button
+                            onClick={() => handleDelete(p.id)}
+                            className="p-2 inline-flex items-center rounded-lg hover:bg-red-50 text-red-600 transition cursor-pointer"
+                            title="Delete Piece"
+                          >
+                            <Trash2 className="size-4" />
+                          </button>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* TAB 2: SELL / APPRAISAL REQUESTS */}
+        {activeTab === "sell-submissions" && (
+          <div className="space-y-6">
+            <div>
+              <h3 className="font-display text-2xl font-bold text-[#2a201c]">Customer Appraisal &amp; Sell Inquiries</h3>
+              <p className="text-sm text-[#5c4738]">Inquiries received from customers wishing to consign or sell their luxury pieces.</p>
+            </div>
+
+            {sellSubmissions.length > 0 ? (
+              <div className="grid gap-6 md:grid-cols-2">
+                {sellSubmissions.map((sub) => (
+                  <div key={sub.id} className="p-6 rounded-3xl bg-[#fdfbf7] border border-[#e2d8cb] space-y-4 shadow-sm">
+                    <div className="flex items-start justify-between border-b border-[#e2d8cb] pb-3">
+                      <div>
+                        <span className="text-[10px] tracking-wider uppercase px-2 py-0.5 rounded-full bg-[#c5eef2] text-[#2a201c] font-bold">
+                          {sub.category}
+                        </span>
+                        <h4 className="font-display text-xl font-bold text-[#2a201c] mt-1">{sub.model}</h4>
+                      </div>
+                      <span className="text-xs font-bold text-amber-700 bg-amber-50 px-2.5 py-1 rounded-full border border-amber-200">
+                        {sub.status || "Pending"}
+                      </span>
+                    </div>
+
+                    <div className="grid grid-cols-2 gap-3 text-xs">
+                      <div>
+                        <span className="text-[#8c7361] block">Client Name:</span>
+                        <span className="font-semibold text-[#2a201c]">{sub.name}</span>
+                      </div>
+                      <div>
+                        <span className="text-[#8c7361] block">Target Payout:</span>
+                        <span className="font-bold text-[#2a201c]">{sub.targetPrice || "Open to Offer"}</span>
+                      </div>
+                      <div>
+                        <span className="text-[#8c7361] block">Box &amp; Papers:</span>
+                        <span className="font-semibold text-[#2a201c]">{sub.boxPapers || "None"}</span>
+                      </div>
+                      <div>
+                        <span className="text-[#8c7361] block">Date Submitted:</span>
+                        <span className="text-[#5c4738]">{new Date(sub.createdAt).toLocaleDateString()}</span>
+                      </div>
+                    </div>
+
+                    {sub.notes && (
+                      <p className="text-xs text-[#5c4738] bg-[#efe9e0] p-3 rounded-xl italic">
+                        "{sub.notes}"
+                      </p>
+                    )}
+
+                    {/* Photos list if any */}
+                    {sub.images && sub.images.length > 0 && (
+                      <div>
+                        <span className="text-[11px] uppercase tracking-wider text-[#8c7361] font-bold block mb-2">
+                          Client Uploaded Photos ({sub.images.length}):
+                        </span>
+                        <div className="flex gap-2 overflow-x-auto pb-2">
+                          {sub.images.map((imgUrl: string, idx: number) => (
+                            <a key={idx} href={imgUrl} target="_blank" rel="noreferrer" className="shrink-0">
+                              <img
+                                src={imgUrl}
+                                alt={`Piece photo ${idx + 1}`}
+                                className="size-16 object-cover rounded-xl border border-[#e2d8cb] hover:opacity-80 transition"
+                              />
+                            </a>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+
+                    <div className="pt-2 flex items-center justify-between border-t border-[#e2d8cb]">
+                      <a
+                        href={`https://wa.me/${sub.phone.replace(/[^0-9]/g, "")}?text=Hello%20${encodeURIComponent(sub.name)},%20we%20reviewed%20your%20appraisal%20submission%20for%20the%20${encodeURIComponent(sub.model)}%20at%20ZV85%20Boutique.`}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-[#2a201c] text-xs font-bold text-[#f6f2ec] hover:bg-[#43342d] transition"
+                      >
+                        <MessageCircle className="size-3.5 text-[#c5eef2]" />
+                        <span>Contact Client via WhatsApp</span>
+                      </a>
+                      <span className="text-xs text-[#8c7361]">{sub.phone}</span>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <div className="p-12 rounded-3xl bg-[#fdfbf7] border border-[#e2d8cb] text-center space-y-2">
+                <DollarSign className="size-8 text-[#8c7361] mx-auto" />
+                <p className="font-bold text-[#2a201c]">No sell requests yet.</p>
+                <p className="text-xs text-[#5c4738]">Customer submissions from /pages/sell-with-us will appear here.</p>
+              </div>
+            )}
+          </div>
+        )}
+
+        {/* TAB 3: PARTNER APPLICATIONS */}
+        {activeTab === "partners" && (
+          <div className="space-y-6">
+            <div>
+              <h3 className="font-display text-2xl font-bold text-[#2a201c]">Marketplace Partner Applications</h3>
+              <p className="text-sm text-[#5c4738]">Dealers and collectors applying to sell their inventory on ZV85.</p>
+            </div>
+
+            {partnerApps.length > 0 ? (
+              <div className="grid gap-6 md:grid-cols-2">
+                {partnerApps.map((app) => (
+                  <div key={app.id} className="p-6 rounded-3xl bg-[#fdfbf7] border border-[#e2d8cb] space-y-4 shadow-sm">
+                    <div className="flex items-start justify-between border-b border-[#e2d8cb] pb-3">
+                      <div>
+                        <h4 className="font-display text-xl font-bold text-[#2a201c]">{app.name}</h4>
+                        <p className="text-xs text-[#8c7361]">{app.storeName || "Private Collector"}</p>
+                      </div>
+                      <span className="px-2.5 py-1 rounded-full bg-[#c5eef2] text-[10px] font-bold uppercase text-[#2a201c] border border-[#9edae1]">
+                        {app.status}
+                      </span>
+                    </div>
+
+                    <div className="grid grid-cols-2 gap-4 text-xs">
+                      <div>
+                        <span className="text-[#8c7361] block">WhatsApp:</span>
+                        <a href={`https://wa.me/${app.phone.replace(/[^0-9]/g, "")}`} target="_blank" className="font-bold text-[#2a201c] hover:underline">
+                          {app.phone}
+                        </a>
+                      </div>
+                      <div>
+                        <span className="text-[#8c7361] block">Email:</span>
+                        <span className="font-semibold text-[#2a201c]">{app.email || "N/A"}</span>
+                      </div>
+                      <div>
+                        <span className="text-[#8c7361] block">Specialty:</span>
+                        <span className="font-semibold text-[#2a201c]">{app.category}</span>
+                      </div>
+                      <div>
+                        <span className="text-[#8c7361] block">Inventory Size:</span>
+                        <span className="font-semibold text-[#2a201c]">{app.inventorySize}</span>
+                      </div>
+                    </div>
+
+                    {app.instagram && (
+                      <p className="text-xs text-[#5c4738]">
+                        <strong>Instagram / Web:</strong> {app.instagram}
+                      </p>
+                    )}
+
+                    {app.message && (
+                      <div className="p-3 rounded-xl bg-[#efe9e0] text-xs text-[#5c4738] leading-relaxed">
+                        "{app.message}"
+                      </div>
+                    )}
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <div className="p-12 rounded-3xl bg-[#fdfbf7] border border-[#e2d8cb] text-center space-y-2">
+                <Store className="size-8 text-[#8c7361] mx-auto" />
+                <p className="font-bold text-[#2a201c]">No partner applications yet.</p>
+                <p className="text-xs text-[#5c4738]">Submissions from /pages/join-marketplace will populate here.</p>
+              </div>
+            )}
+          </div>
+        )}
+
+        {/* TAB 4: AFFILIATE APPLICATIONS */}
+        {activeTab === "affiliates" && (
+          <div className="space-y-6">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+              <div>
+                <h3 className="font-display text-2xl font-bold text-[#2a201c]">Affiliate &amp; Creator Network</h3>
+                <p className="text-sm text-[#5c4738]">Applications received from creators wishing to join the ZV85 marketing and affiliate team.</p>
+              </div>
+              <span className="text-xs px-3 py-1.5 rounded-full bg-[#efe9e0] border border-[#e2d8cb] font-bold text-[#2a201c] shrink-0 self-start sm:self-auto">
+                {affiliates.length} Total Applications
+              </span>
+            </div>
+
+            {affiliates.length > 0 ? (
+              <div className="grid gap-6 md:grid-cols-2">
+                {affiliates.map((aff) => (
+                  <div key={aff.id} className="p-6 rounded-3xl bg-[#fdfbf7] border border-[#e2d8cb] space-y-5 shadow-sm">
+                    {/* Header */}
+                    <div className="flex items-start justify-between border-b border-[#e2d8cb] pb-3">
+                      <div>
+                        <div className="flex items-center gap-2">
+                          <h4 className="font-display text-xl font-bold text-[#2a201c]">{aff.fullName}</h4>
+                          {aff.totalFollowers && (
+                            <span className="px-2 py-0.5 rounded-full bg-[#efe9e0] text-[10px] font-bold text-[#2a201c] border border-[#e2d8cb]">
+                              {aff.totalFollowers} followers
+                            </span>
+                          )}
+                        </div>
+                        <p className="text-xs text-[#8c7361] mt-0.5">
+                          Submitted on {new Date(aff.createdAt).toLocaleDateString()}
+                        </p>
+                      </div>
+                      <span className="px-2.5 py-1 rounded-full bg-indigo-50 text-[10px] font-bold uppercase text-indigo-900 border border-indigo-200">
+                        {aff.status || "Pending"}
+                      </span>
+                    </div>
+
+                    {/* Social Handles Grid */}
+                    <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 p-3.5 rounded-2xl bg-[#efe9e0]/60 border border-[#e2d8cb] text-xs">
+                      <div>
+                        <span className="text-[#8c7361] block font-medium">Instagram:</span>
+                        <span className="font-bold text-[#2a201c]">{aff.instagramUsername || "—"}</span>
+                      </div>
+                      <div>
+                        <span className="text-[#8c7361] block font-medium">TikTok:</span>
+                        <span className="font-bold text-[#2a201c]">{aff.tiktokUsername || "—"}</span>
+                      </div>
+                      <div className="col-span-2 sm:col-span-1">
+                        <span className="text-[#8c7361] block font-medium">Audience:</span>
+                        <span className="font-bold text-[#2a201c]">{aff.audienceLocation || "Egypt"}</span>
+                      </div>
+                    </div>
+
+                    {/* Question Answers Details */}
+                    <div className="space-y-3 text-xs text-[#5c4738]">
+                      {aff.contentType && (
+                        <div>
+                          <strong className="text-[#2a201c] block">Content Type:</strong>
+                          <p>{aff.contentType}</p>
+                        </div>
+                      )}
+
+                      {aff.audienceLuxuryInterest && (
+                        <div>
+                          <strong className="text-[#2a201c] block">Audience Luxury Interest (Watches/Bags/Jewelry):</strong>
+                          <p className="bg-[#efe9e0]/40 p-2 rounded-lg border border-[#e2d8cb]/60">{aff.audienceLuxuryInterest}</p>
+                        </div>
+                      )}
+
+                      {aff.promotionStrategy && (
+                        <div>
+                          <strong className="text-[#2a201c] block">Promotion Strategy for ZV85:</strong>
+                          <p className="bg-[#efe9e0]/40 p-2 rounded-lg border border-[#e2d8cb]/60">{aff.promotionStrategy}</p>
+                        </div>
+                      )}
+
+                      {aff.reasonToJoin && (
+                        <div>
+                          <strong className="text-[#2a201c] block">Why Join ZV85:</strong>
+                          <p className="italic">"{aff.reasonToJoin}"</p>
+                        </div>
+                      )}
+
+                      {aff.previousExperience && (
+                        <div>
+                          <strong className="text-[#2a201c] block">Previous Affiliate Experience:</strong>
+                          <p>{aff.previousExperience}</p>
+                        </div>
+                      )}
+
+                      {aff.otherSocialProfiles && (
+                        <div>
+                          <strong className="text-[#2a201c] block">Other Links / Website:</strong>
+                          <p className="truncate text-blue-800">{aff.otherSocialProfiles}</p>
+                        </div>
+                      )}
+                    </div>
+
+                    {/* Direct Actions */}
+                    <div className="pt-3 flex flex-wrap items-center justify-between gap-3 border-t border-[#e2d8cb]">
+                      <a
+                        href={`https://wa.me/${aff.phone.replace(/[^0-9]/g, "")}?text=Hello%20${encodeURIComponent(aff.fullName)},%20we%20reviewed%20your%20Affiliate%20Application%20at%20ZV85%20Boutique.`}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-[#2a201c] text-xs font-bold text-[#f6f2ec] hover:bg-[#43342d] transition"
+                      >
+                        <MessageCircle className="size-3.5 text-[#c5eef2]" />
+                        <span>Chat on WhatsApp</span>
+                      </a>
+                      <div className="text-right text-xs">
+                        <span className="text-[#8c7361] block">{aff.phone}</span>
+                        {aff.email && <span className="text-[#8c7361] text-[11px]">{aff.email}</span>}
+                      </div>
+                    </div>
+
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <div className="p-12 rounded-3xl bg-[#fdfbf7] border border-[#e2d8cb] text-center space-y-2">
+                <Share2 className="size-8 text-[#8c7361] mx-auto" />
+                <p className="font-bold text-[#2a201c]">No affiliate applications yet.</p>
+                <p className="text-xs text-[#5c4738]">Applications submitted through /pages/affiliate will appear here.</p>
+              </div>
+            )}
+          </div>
+        )}
+
+        {/* TAB 5: VIP LEADS CAPTURED */}
+        {activeTab === "leads" && (
+          <div className="space-y-6">
+            <div>
+              <h3 className="font-display text-2xl font-bold text-[#2a201c]">VIP Client Leads</h3>
+              <p className="text-sm text-[#5c4738]">Emails and interests captured from first-time visitors via the welcome popup.</p>
+            </div>
+
+            {leads.length > 0 ? (
+              <div className="rounded-2xl border border-[#e2d8cb] bg-[#fdfbf7] overflow-hidden shadow-sm">
+                <div className="overflow-x-auto">
+                  <table className="w-full text-left text-sm">
+                    <thead className="bg-[#efe9e0] border-b border-[#e2d8cb] text-xs uppercase tracking-wider text-[#5c4738] font-bold">
+                      <tr>
+                        <th className="py-4 px-6">Collector Email</th>
+                        <th className="py-4 px-6">Interests</th>
+                        <th className="py-4 px-6">Captured At</th>
+                        <th className="py-4 px-6 text-right">Action</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-[#e2d8cb]">
+                      {leads.map((l) => (
+                        <tr key={l.id} className="hover:bg-[#efe9e0]/40 transition">
+                          <td className="py-4 px-6 font-semibold text-[#2a201c]">
+                            {l.email}
+                          </td>
+                          <td className="py-4 px-6">
+                            <div className="flex flex-wrap gap-1.5">
+                              {l.interests && l.interests.map((i: string) => (
+                                <span key={i} className="text-[10px] font-bold uppercase px-2 py-0.5 rounded-full bg-[#c5eef2] text-[#2a201c] border border-[#9edae1]">
+                                  {i}
+                                </span>
+                              ))}
+                            </div>
+                          </td>
+                          <td className="py-4 px-6 text-xs text-[#8c7361]">
+                            {new Date(l.createdAt).toLocaleDateString()}
+                          </td>
+                          <td className="py-4 px-6 text-right">
+                            <a
+                              href={`mailto:${l.email}`}
+                              className="text-xs font-bold text-[#2a201c] hover:underline"
+                            >
+                              Send Invitation
+                            </a>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            ) : (
+              <div className="p-12 rounded-3xl bg-[#fdfbf7] border border-[#e2d8cb] text-center space-y-2">
+                <Mail className="size-8 text-[#8c7361] mx-auto" />
+                <p className="font-bold text-[#2a201c]">No leads captured yet.</p>
+                <p className="text-xs text-[#5c4738]">Visitor popup entries will be collected here automatically.</p>
+              </div>
+            )}
+          </div>
+        )}
+
+        {/* TAB 5: BRANDS & LOGO UPLOAD */}
+        {activeTab === "brands" && (
+          <div className="space-y-6">
+            <div className="flex items-center justify-between">
+              <div>
+                <h3 className="font-display text-2xl font-bold text-[#2a201c]">Brand Houses &amp; Logos</h3>
+                <p className="text-sm text-[#5c4738]">Manage boutique brands with custom uploaded logos.</p>
+              </div>
+              <button
+                onClick={() => setShowAddBrandModal(true)}
+                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#2a201c] text-sm font-bold text-[#f6f2ec] uppercase hover:bg-[#43342d] transition shadow-md"
+              >
+                <PlusCircle className="size-4 text-[#c5eef2]" />
+                <span>Add Brand &amp; Logo</span>
+              </button>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-6">
+              {brands.map((b) => (
+                <div key={b.name} className="p-6 rounded-2xl bg-[#fdfbf7] border border-[#e2d8cb] text-center space-y-4 shadow-sm">
+                  <div className="aspect-[4/3] w-full flex items-center justify-center p-3 bg-[#efe9e0] rounded-xl">
+                    <img src={b.image} alt={b.name} className="max-h-full max-w-full object-contain" />
+                  </div>
+                  <div>
+                    <h4 className="font-display text-xl font-bold text-[#2a201c]">{b.name}</h4>
+                    <p className="text-xs text-[#8c7361] mt-1">{b.count}</p>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {/* TAB 6: CATEGORIES */}
+        {activeTab === "categories" && (
+          <div className="space-y-6 max-w-2xl">
+            <div className="p-6 rounded-2xl bg-[#fdfbf7] border border-[#e2d8cb] shadow-sm space-y-4">
+              <h3 className="font-display text-xl font-bold text-[#2a201c]">Create New Category</h3>
+              <form onSubmit={handleAddCategory} className="flex gap-4">
+                <input
+                  type="text"
+                  required
+                  placeholder="e.g. JEWELRY, SUNGLASSES, VINTAGE"
+                  value={newCatName}
+                  onChange={(e) => setNewCatName(e.target.value)}
+                  className="flex-1 bg-[#efe9e0] border border-[#e2d8cb] rounded-xl px-4 py-2.5 text-sm text-[#2a201c] focus:outline-none focus:border-[#9edae1]"
+                />
+                <button
+                  type="submit"
+                  className="px-6 py-2.5 rounded-xl bg-[#2a201c] text-sm font-bold text-[#f6f2ec] uppercase hover:bg-[#43342d] transition shadow-md flex items-center gap-2 cursor-pointer"
+                >
+                  <FolderPlus className="size-4" />
+                  <span>Add Category</span>
+                </button>
+              </form>
+            </div>
+
+            <div className="p-6 rounded-2xl bg-[#fdfbf7] border border-[#e2d8cb] shadow-sm space-y-4">
+              <h3 className="font-display text-lg font-bold text-[#2a201c]">Active Categories</h3>
+              <div className="divide-y divide-[#e2d8cb]">
+                {categories.map((cat) => (
+                  <div key={cat} className="py-3 flex items-center justify-between">
+                    <div>
+                      <p className="font-bold text-sm text-[#2a201c]">{cat}</p>
+                      <p className="text-xs text-[#8c7361]">
+                        {products.filter((p) => p.category === cat).length} pieces assigned
+                      </p>
+                    </div>
+                    <button
+                      onClick={() => handleDeleteCategory(cat)}
+                      className="text-xs text-red-600 hover:underline cursor-pointer"
+                    >
+                      Remove
+                    </button>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
+        )}
+
+      </div>
+
+      {/* Add Piece Modal */}
+      {showAddModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm p-4">
+          <div className="bg-[#fdfbf7] border border-[#e2d8cb] rounded-2xl w-full max-w-lg p-6 space-y-6 shadow-2xl max-h-[90vh] overflow-y-auto">
+            <div className="flex items-center justify-between border-b border-[#e2d8cb] pb-4">
+              <h3 className="font-display text-xl font-bold text-[#2a201c]">Add Piece to Boutique</h3>
+              <button
+                onClick={() => setShowAddModal(false)}
+                className="text-[#5c4738] hover:text-[#2a201c] text-lg font-bold"
+              >
+                ✕
+              </button>
+            </div>
+
+            <form onSubmit={handleAddProduct} className="space-y-4">
+              <div>
+                <label className="block text-xs uppercase text-[#5c4738] font-bold mb-1">Piece Title</label>
+                <input
+                  type="text"
+                  required
+                  placeholder="e.g. Longines HydroConquest Automatic 41mm"
+                  value={newTitle}
+                  onChange={(e) => setNewTitle(e.target.value)}
+                  className="w-full bg-[#efe9e0] border border-[#e2d8cb] rounded-xl px-4 py-2 text-sm text-[#2a201c] focus:outline-none focus:border-[#9edae1]"
+                />
+              </div>
+
+              <div className="grid grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-xs uppercase text-[#5c4738] font-bold mb-1">Brand</label>
+                  <input
+                    type="text"
+                    required
+                    placeholder="e.g. Longines"
+                    value={newBrand}
+                    onChange={(e) => setNewBrand(e.target.value)}
+                    className="w-full bg-[#efe9e0] border border-[#e2d8cb] rounded-xl px-4 py-2 text-sm text-[#2a201c] focus:outline-none focus:border-[#9edae1]"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs uppercase text-[#5c4738] font-bold mb-1">Category</label>
+                  <select
+                    value={newCategory}
+                    onChange={(e) => setNewCategory(e.target.value)}
+                    className="w-full bg-[#efe9e0] border border-[#e2d8cb] rounded-xl px-4 py-2 text-sm text-[#2a201c] focus:outline-none focus:border-[#9edae1]"
+                  >
+                    {categories.map((c) => (
+                      <option key={c} value={c}>
+                        {c}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-xs uppercase text-[#5c4738] font-bold mb-1">Price</label>
+                <input
+                  type="text"
+                  required
+                  placeholder="e.g. EGP 95,000 or Contact us"
+                  value={newPrice}
+                  onChange={(e) => setNewPrice(e.target.value)}
+                  className="w-full bg-[#efe9e0] border border-[#e2d8cb] rounded-xl px-4 py-2 text-sm text-[#2a201c] focus:outline-none focus:border-[#9edae1]"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs uppercase text-[#5c4738] font-bold mb-1">Piece Description &amp; Condition</label>
+                <textarea
+                  rows={3}
+                  placeholder="Details about movement, case diameter, year, box/papers provenance..."
+                  value={newDescription}
+                  onChange={(e) => setNewDescription(e.target.value)}
+                  className="w-full bg-[#efe9e0] border border-[#e2d8cb] rounded-xl px-4 py-2 text-sm text-[#2a201c] focus:outline-none focus:border-[#9edae1]"
+                />
+              </div>
+
+              <div className="space-y-2">
+                <label className="block text-xs uppercase text-[#5c4738] font-bold">Image Attachment</label>
+                <div className="flex gap-2">
+                  <input
+                    type="text"
+                    placeholder="Image URL or upload from device..."
+                    value={newImg}
+                    onChange={(e) => setNewImg(e.target.value)}
+                    className="flex-1 bg-[#efe9e0] border border-[#e2d8cb] rounded-xl px-4 py-2 text-sm text-[#2a201c] focus:outline-none focus:border-[#9edae1]"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => fileInputRef.current?.click()}
+                    disabled={uploading}
+                    className="px-4 py-2 rounded-xl bg-[#c5eef2] border border-[#9edae1] text-xs font-bold text-[#2a201c] flex items-center gap-1.5 hover:bg-[#b2e5ea] transition cursor-pointer"
+                  >
+                    <Upload className="size-3.5" />
+                    <span>{uploading ? "..." : "Upload File"}</span>
+                  </button>
+                  <input
+                    type="file"
+                    ref={fileInputRef}
+                    onChange={(e) => handleFileUpload(e, false)}
+                    accept="image/*"
+                    className="hidden"
+                  />
+                </div>
+
+                {newImg && (
+                  <div className="mt-2 p-2 rounded-xl bg-[#efe9e0] border border-[#e2d8cb] flex items-center gap-3">
+                    <img src={newImg} alt="Preview" className="size-12 object-contain rounded-lg bg-white p-1" />
+                    <span className="text-xs text-[#5c4738] truncate">{newImg}</span>
+                  </div>
+                )}
+              </div>
+
+              <div className="flex justify-end gap-3 pt-4 border-t border-[#e2d8cb]">
+                <button
+                  type="button"
+                  onClick={() => setShowAddModal(false)}
+                  className="px-4 py-2 rounded-xl text-sm text-[#5c4738] hover:text-[#2a201c]"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  className="px-6 py-2 rounded-xl bg-[#2a201c] text-sm font-bold text-[#f6f2ec] uppercase shadow-md cursor-pointer hover:bg-[#43342d]"
+                >
+                  Add Piece
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* Add Brand & Logo Modal */}
+      {showAddBrandModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm p-4">
+          <div className="bg-[#fdfbf7] border border-[#e2d8cb] rounded-2xl w-full max-w-md p-6 space-y-6 shadow-2xl">
+            <div className="flex items-center justify-between border-b border-[#e2d8cb] pb-4">
+              <h3 className="font-display text-xl font-bold text-[#2a201c]">Add Brand Maison &amp; Logo</h3>
+              <button
+                onClick={() => setShowAddBrandModal(false)}
+                className="text-[#5c4738] hover:text-[#2a201c] text-lg font-bold"
+              >
+                ✕
+              </button>
+            </div>
+
+            <form onSubmit={handleAddBrand} className="space-y-4">
+              <div>
+                <label className="block text-xs uppercase text-[#5c4738] font-bold mb-1">Brand Name</label>
+                <input
+                  type="text"
+                  required
+                  placeholder="e.g. Patek Philippe or Chanel"
+                  value={brandName}
+                  onChange={(e) => setBrandName(e.target.value)}
+                  className="w-full bg-[#efe9e0] border border-[#e2d8cb] rounded-xl px-4 py-2 text-sm text-[#2a201c] focus:outline-none focus:border-[#9edae1]"
+                />
+              </div>
+
+              <div className="space-y-2">
+                <label className="block text-xs uppercase text-[#5c4738] font-bold">Brand Logo Image</label>
+                <div className="flex gap-2">
+                  <input
+                    type="text"
+                    placeholder="Logo URL or upload..."
+                    value={brandLogo}
+                    onChange={(e) => setBrandLogo(e.target.value)}
+                    className="flex-1 bg-[#efe9e0] border border-[#e2d8cb] rounded-xl px-4 py-2 text-sm text-[#2a201c] focus:outline-none focus:border-[#9edae1]"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => brandFileInputRef.current?.click()}
+                    disabled={brandUploading}
+                    className="px-4 py-2 rounded-xl bg-[#c5eef2] border border-[#9edae1] text-xs font-bold text-[#2a201c] flex items-center gap-1.5 hover:bg-[#b2e5ea] transition cursor-pointer"
+                  >
+                    <Upload className="size-3.5" />
+                    <span>{brandUploading ? "..." : "Upload Logo"}</span>
+                  </button>
+                  <input
+                    type="file"
+                    ref={brandFileInputRef}
+                    onChange={(e) => handleFileUpload(e, true)}
+                    accept="image/*"
+                    className="hidden"
+                  />
+                </div>
+
+                {brandLogo && (
+                  <div className="mt-2 p-2 rounded-xl bg-[#efe9e0] border border-[#e2d8cb] flex items-center gap-3">
+                    <img src={brandLogo} alt="Logo Preview" className="size-12 object-contain rounded-lg bg-white p-1" />
+                    <span className="text-xs text-[#5c4738] truncate">{brandLogo}</span>
+                  </div>
+                )}
+              </div>
+
+              <div className="flex justify-end gap-3 pt-4 border-t border-[#e2d8cb]">
+                <button
+                  type="button"
+                  onClick={() => setShowAddBrandModal(false)}
+                  className="px-4 py-2 rounded-xl text-sm text-[#5c4738] hover:text-[#2a201c]"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  className="px-6 py-2 rounded-xl bg-[#2a201c] text-sm font-bold text-[#f6f2ec] uppercase shadow-md cursor-pointer hover:bg-[#43342d]"
+                >
+                  Save Brand
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+    </div>
+  );
+}
