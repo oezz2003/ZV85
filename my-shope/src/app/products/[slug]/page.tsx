@@ -6,6 +6,7 @@ import { ArrowLeft, Check, MessageCircle, Lock, Truck } from "lucide-react";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import ProductCard from "@/components/ProductCard";
+import ProductGallery from "@/components/ProductGallery";
 import { PRODUCTS, WHATSAPP_URL } from "@/data/siteData";
 import { getProducts } from "@/lib/productsStore";
 
@@ -51,17 +52,14 @@ async function ProductContent({ params }: PageProps) {
         
         {/* Gallery / Images */}
         <div className="space-y-4">
-          <div className="luxury-card rounded-3xl p-8 bg-[#efe9e0] border border-[#e2d8cb] aspect-square flex items-center justify-center relative overflow-hidden shadow-lg">
-            <div className="absolute top-4 left-4 z-10 px-3 py-1.5 rounded-full bg-[#c5eef2] border border-[#9edae1] text-xs font-semibold text-[#2a201c]">
-              100% Certified Original
-            </div>
-            
-            <img
-              src={product.image}
-              alt={product.name}
-              className="max-h-full max-w-full object-contain filter drop-shadow-[0_16px_28px_rgba(92,71,56,0.2)]"
-            />
-          </div>
+          <ProductGallery
+            images={
+              product.images && product.images.length > 0
+                ? product.images
+                : [product.image]
+            }
+            name={product.name}
+          />
 
           {/* Delivery info badge */}
           <div className="p-4 rounded-xl bg-[#fdfbf7] border border-[#e2d8cb] flex items-center justify-between gap-3 text-xs text-[#5c4738]">

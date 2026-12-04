@@ -33,7 +33,7 @@ export async function POST(req: NextRequest) {
 
   try {
     const body = await req.json();
-    const { name, brand, category, price, image, description } = body;
+    const { name, brand, category, price, image, images, description } = body;
 
     if (!name || !String(name).trim()) {
       return NextResponse.json({ error: "Product name is required" }, { status: 400 });
@@ -50,6 +50,14 @@ export async function POST(req: NextRequest) {
       id = `${baseSlug}-${Date.now().toString().slice(-4)}`;
     }
 
+    const cleanImages = Array.isArray(images)
+      ? images.map((u: unknown) => String(u || "").trim()).filter(Boolean)
+      : [];
+    const primaryImage =
+      cleanImages[0] ||
+      String(image || "").trim() ||
+      "https://images.unsplash.com/photo-1522335789203-aabd1fc54bc9?auto=format&fit=crop&q=80&w=800";
+
     const newProduct: Product = {
       id,
       name: String(name).trim(),
@@ -57,9 +65,8 @@ export async function POST(req: NextRequest) {
       category: (category || "WATCHES") as Product["category"],
       price: formatProductPrice(String(price || "Contact us")),
       href: `/products/${id}`,
-      image:
-        String(image || "").trim() ||
-        "https://images.unsplash.com/photo-1522335789203-aabd1fc54bc9?auto=format&fit=crop&q=80&w=800",
+      image: primaryImage,
+      images: cleanImages.length > 0 ? cleanImages : [primaryImage],
       description: description ? String(description).trim() : undefined,
     };
 
@@ -81,7 +88,7 @@ export async function PUT(req: NextRequest) {
 
   try {
     const body = await req.json();
-    const { id, name, brand, category, price, image, description } = body;
+    const { id, name, brand, category, price, image, images, description } = body;
 
     if (!id) {
       return NextResponse.json({ error: "Product ID is required" }, { status: 400 });
@@ -95,13 +102,21 @@ export async function PUT(req: NextRequest) {
     }
 
     const existing = products[index];
+    const cleanImages = Array.isArray(images)
+      ? images.map((u: unknown) => String(u || "").trim()).filter(Boolean)
+      : existing.images;
+    const nextPrimaryImage =
+      (cleanImages && cleanImages[0]) ||
+      (image !== undefined ? String(image).trim() || existing.image : existing.image);
+
     const updatedProduct: Product = {
       ...existing,
       name: name !== undefined ? String(name).trim() : existing.name,
       brand: brand !== undefined ? String(brand).trim() : existing.brand,
       category: (category !== undefined ? category : existing.category) as Product["category"],
       price: price !== undefined ? formatProductPrice(String(price)) : existing.price,
-      image: image !== undefined ? String(image).trim() || existing.image : existing.image,
+      image: nextPrimaryImage,
+      images: cleanImages && cleanImages.length > 0 ? cleanImages : [nextPrimaryImage],
       description:
         description !== undefined
           ? String(description).trim() || undefined

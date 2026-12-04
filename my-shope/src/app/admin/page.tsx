@@ -62,6 +62,7 @@ export default function AdminDashboard() {
   const [newPrice, setNewPrice] = useState("");
   const [newDescription, setNewDescription] = useState("");
   const [newImg, setNewImg] = useState("");
+  const [newImages, setNewImages] = useState<string[]>([]);
   const [uploading, setUploading] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
@@ -183,25 +184,35 @@ export default function AdminDashboard() {
   );
 
   const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>, isBrand = false) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
+    const files = e.target.files;
+    if (!files || files.length === 0) return;
 
     if (isBrand) setBrandUploading(true);
     else setUploading(true);
 
     try {
-      const formData = new FormData();
-      formData.append("file", file);
+      const uploadedUrls: string[] = [];
+      for (const file of Array.from(files)) {
+        const formData = new FormData();
+        formData.append("file", file);
 
-      const res = await fetch("/api/upload", {
-        method: "POST",
-        body: formData,
-      });
+        const res = await fetch("/api/upload", {
+          method: "POST",
+          body: formData,
+        });
 
-      const data = await res.json();
-      if (data.url) {
-        if (isBrand) setBrandLogo(data.url);
-        else setNewImg(data.url);
+        const data = await res.json();
+        if (data.url) {
+          uploadedUrls.push(data.url);
+        }
+      }
+
+      if (uploadedUrls.length > 0) {
+        if (isBrand) {
+          setBrandLogo(uploadedUrls[0]);
+        } else {
+          setNewImages((prev) => [...prev, ...uploadedUrls]);
+        }
       } else {
         alert("Upload failed");
       }
@@ -209,6 +220,7 @@ export default function AdminDashboard() {
       console.error(err);
       alert("Error uploading image");
     } finally {
+      e.target.value = "";
       if (isBrand) setBrandUploading(false);
       else setUploading(false);
     }
@@ -222,6 +234,7 @@ export default function AdminDashboard() {
     setNewPrice("");
     setNewDescription("");
     setNewImg("");
+    setNewImages([]);
     setShowAddModal(true);
   };
 
@@ -232,8 +245,22 @@ export default function AdminDashboard() {
     setNewCategory(product.category);
     setNewPrice(product.price);
     setNewDescription(product.description || "");
-    setNewImg(product.image);
+    setNewImg("");
+    setNewImages(
+      product.images && product.images.length > 0
+        ? product.images
+        : product.image
+        ? [product.image]
+        : []
+    );
     setShowAddModal(true);
+  };
+
+  const handleAddImageUrl = () => {
+    const trimmed = newImg.trim();
+    if (!trimmed) return;
+    setNewImages((prev) => [...prev, trimmed]);
+    setNewImg("");
   };
 
   const handleSaveProduct = async (e: React.FormEvent) => {
@@ -252,7 +279,8 @@ export default function AdminDashboard() {
           brand: newBrand || "Boutique Selection",
           category: newCategory,
           price: newPrice,
-          image: newImg,
+          image: newImages[0] || newImg.trim() || undefined,
+          images: newImages.length > 0 ? newImages : newImg.trim() ? [newImg.trim()] : [],
           description: newDescription,
         }),
       });
@@ -273,6 +301,7 @@ export default function AdminDashboard() {
       setNewPrice("");
       setNewDescription("");
       setNewImg("");
+      setNewImages([]);
     } catch (err) {
       console.error(err);
       alert("Error saving product");
@@ -1312,37 +1341,94 @@ export default function AdminDashboard() {
               </div>
 
               <div className="space-y-2">
-                <label className="block text-xs uppercase text-[#5c4738] font-bold">Image Attachment</label>
+                <label className="block text-xs uppercase text-[#5c4738] font-bold">
+                  Piece Gallery ({newImages.length} {newImages.length === 1 ? "image" : "images"})
+                </label>
                 <div className="flex gap-2">
                   <input
                     type="text"
-                    placeholder="Image URL or upload from device..."
+                    placeholder="Paste image URL or upload multiple files..."
                     value={newImg}
                     onChange={(e) => setNewImg(e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter") {
+                        e.preventDefault();
+                        handleAddImageUrl();
+                      }
+                    }}
                     className="flex-1 bg-[#efe9e0] border border-[#e2d8cb] rounded-xl px-4 py-2 text-sm text-[#2a201c] focus:outline-none focus:border-[#9edae1]"
                   />
+                  {newImg.trim() && (
+                    <button
+                      type="button"
+                      onClick={handleAddImageUrl}
+                      className="px-3 py-2 rounded-xl bg-[#efe9e0] border border-[#e2d8cb] text-xs font-bold text-[#2a201c] hover:border-[#9edae1] transition cursor-pointer"
+                    >
+                      Add URL
+                    </button>
+                  )}
                   <button
                     type="button"
                     onClick={() => fileInputRef.current?.click()}
                     disabled={uploading}
-                    className="px-4 py-2 rounded-xl bg-[#c5eef2] border border-[#9edae1] text-xs font-bold text-[#2a201c] flex items-center gap-1.5 hover:bg-[#b2e5ea] transition cursor-pointer"
+                    className="px-4 py-2 rounded-xl bg-[#c5eef2] border border-[#9edae1] text-xs font-bold text-[#2a201c] flex items-center gap-1.5 hover:bg-[#b2e5ea] transition cursor-pointer shrink-0"
                   >
                     <Upload className="size-3.5" />
-                    <span>{uploading ? "..." : "Upload File"}</span>
+                    <span>{uploading ? "Uploading..." : "Upload Photos"}</span>
                   </button>
                   <input
                     type="file"
                     ref={fileInputRef}
                     onChange={(e) => handleFileUpload(e, false)}
                     accept="image/*"
+                    multiple
                     className="hidden"
                   />
                 </div>
 
-                {newImg && (
-                  <div className="mt-2 p-2 rounded-xl bg-[#efe9e0] border border-[#e2d8cb] flex items-center gap-3">
-                    <img src={newImg} alt="Preview" className="size-12 object-contain rounded-lg bg-white p-1" />
-                    <span className="text-xs text-[#5c4738] truncate">{newImg}</span>
+                {newImages.length > 0 && (
+                  <div className="mt-2 grid grid-cols-3 gap-2">
+                    {newImages.map((imgUrl, idx) => (
+                      <div
+                        key={`${imgUrl}-${idx}`}
+                        className="relative group p-1.5 rounded-xl bg-[#efe9e0] border border-[#e2d8cb] flex flex-col items-center gap-1"
+                      >
+                        <img
+                          src={imgUrl}
+                          alt={`Piece ${idx + 1}`}
+                          className="h-16 w-full object-contain rounded-lg bg-white p-1"
+                        />
+                        <div className="flex items-center justify-between w-full px-1">
+                          {idx === 0 ? (
+                            <span className="text-[10px] font-bold text-[#2a201c] bg-[#c5eef2] px-1.5 py-0.5 rounded">
+                              Main
+                            </span>
+                          ) : (
+                            <button
+                              type="button"
+                              onClick={() =>
+                                setNewImages((prev) => [
+                                  imgUrl,
+                                  ...prev.filter((_, i) => i !== idx),
+                                ])
+                              }
+                              className="text-[10px] text-[#5c4738] hover:text-[#2a201c] underline cursor-pointer"
+                            >
+                              Set Main
+                            </button>
+                          )}
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setNewImages((prev) => prev.filter((_, i) => i !== idx))
+                            }
+                            className="text-[10px] font-bold text-red-600 hover:text-red-800 cursor-pointer"
+                          >
+                            ✕
+                          </button>
+                        </div>
+                      </div>
+                    ))}
                   </div>
                 )}
               </div>

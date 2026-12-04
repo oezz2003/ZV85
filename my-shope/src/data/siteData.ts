@@ -8,6 +8,7 @@ export interface Product {
   price: string;
   href: string;
   image: string;
+  images?: string[];
   brand: string;
   description?: string;
 }

@@ -26,7 +26,7 @@ export async function POST(req: NextRequest) {
 
     await writeFile(filePath, buffer);
 
-    const publicUrl = `/uploads/${filename}`;
+    const publicUrl = `/api/uploads/${filename}`;
     return NextResponse.json({ url: publicUrl });
   } catch (error) {
     console.error("Upload failed:", error);
