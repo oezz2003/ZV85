@@ -6,10 +6,11 @@ import { ArrowRight, Check, ChevronLeft, ChevronRight } from "lucide-react";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import ProductCard from "@/components/ProductCard";
-import { PRODUCTS, BRANDS, FAQS, Product } from "@/data/siteData";
+import { PRODUCTS, BRANDS, FAQS, Product, Brand } from "@/data/siteData";
 
 export default function Home() {
   const [products, setProducts] = useState<Product[]>(PRODUCTS);
+  const [brands, setBrands] = useState<Brand[]>(BRANDS);
   const newArrivalsRef = useRef<HTMLDivElement>(null);
   const bagsRef = useRef<HTMLDivElement>(null);
 
@@ -19,6 +20,15 @@ export default function Home() {
       .then((data) => {
         if (Array.isArray(data) && data.length > 0) {
           setProducts(data);
+        }
+      })
+      .catch(console.error);
+
+    fetch("/api/brands", { cache: "no-store" })
+      .then((res) => res.json())
+      .then((data) => {
+        if (Array.isArray(data) && data.length > 0) {
+          setBrands(data);
         }
       })
       .catch(console.error);
@@ -237,24 +247,33 @@ export default function Home() {
               Shop by brand
             </h2>
             <div className="mt-12 grid gap-8 sm:grid-cols-2 lg:grid-cols-4">
-              {BRANDS.map((brand) => (
-                <Link
-                  key={brand.name}
-                  className="product-card group block text-ink no-underline"
-                  href={brand.href}
-                >
-                  <div className="product-card-media aspect-[4/3] overflow-hidden rounded-card bg-card p-4 flex items-center justify-center">
-                    <img
-                      src={brand.image}
-                      alt={brand.name}
-                      loading="lazy"
-                      className="size-full object-contain transition duration-500 group-hover:scale-[1.04]"
-                    />
-                  </div>
-                  <p className="mt-4 font-display text-2xl">{brand.name}</p>
-                  <p className="mt-1 text-sm text-muted">{brand.count}</p>
-                </Link>
-              ))}
+              {brands.map((brand) => {
+                const countNum = products.filter(
+                  (p) => p.brand.toLowerCase() === brand.name.toLowerCase()
+                ).length;
+                const countLabel =
+                  countNum > 0
+                    ? `${countNum} ${countNum === 1 ? "piece" : "pieces"} in now`
+                    : brand.count;
+                return (
+                  <Link
+                    key={brand.name}
+                    className="product-card group block text-ink no-underline"
+                    href={brand.href}
+                  >
+                    <div className="product-card-media aspect-[4/3] overflow-hidden rounded-card bg-card p-4 flex items-center justify-center">
+                      <img
+                        src={brand.image}
+                        alt={brand.name}
+                        loading="lazy"
+                        className="size-full object-contain transition duration-500 group-hover:scale-[1.04]"
+                      />
+                    </div>
+                    <p className="mt-4 font-display text-2xl">{brand.name}</p>
+                    <p className="mt-1 text-sm text-muted">{countLabel}</p>
+                  </Link>
+                );
+              })}
             </div>
           </section>
         </div>

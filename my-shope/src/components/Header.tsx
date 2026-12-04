@@ -40,23 +40,10 @@ export default function Header() {
           <Link className="text-[#5c4738] no-underline hover:text-[#2a201c] transition" href="/pages/affiliate">
             Affiliate
           </Link>
-
-          <Link
-            href="/admin"
-            className="text-xs px-2.5 py-1 rounded-card border border-[#e2d8cb] bg-[#efe9e0] hover:border-[#2a201c] transition font-medium text-[#2a201c]"
-          >
-            Admin
-          </Link>
         </nav>
 
         {/* Mobile Nav toggle */}
         <div className="flex items-center gap-3 md:hidden">
-          <Link
-            href="/admin"
-            className="text-xs px-2 py-1 rounded-card border border-[#e2d8cb] bg-[#efe9e0] text-[#2a201c]"
-          >
-            Admin
-          </Link>
           <button
             type="button"
             onClick={() => setMobileMenuOpen(!mobileMenuOpen)}

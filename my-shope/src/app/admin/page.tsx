@@ -68,11 +68,14 @@ export default function AdminDashboard() {
   // New category form
   const [newCatName, setNewCatName] = useState("");
 
-  // New Brand Form (with Logo Upload)
+  // New / Edit Brand Form (with Logo Upload)
   const [showAddBrandModal, setShowAddBrandModal] = useState(false);
+  const [editingBrand, setEditingBrand] = useState<{ name: string; image: string; href: string; count: string } | null>(null);
   const [brandName, setBrandName] = useState("");
   const [brandLogo, setBrandLogo] = useState("");
+  const [brandHref, setBrandHref] = useState("/collections/all");
   const [brandUploading, setBrandUploading] = useState(false);
+  const [savingBrand, setSavingBrand] = useState(false);
   const brandFileInputRef = useRef<HTMLInputElement>(null);
 
   // Check auth session on load
@@ -95,6 +98,13 @@ export default function AdminDashboard() {
       .then((res) => res.json())
       .then((data) => {
         if (Array.isArray(data)) setProducts(data);
+      })
+      .catch(console.error);
+
+    fetch("/api/brands")
+      .then((res) => res.json())
+      .then((data) => {
+        if (Array.isArray(data)) setBrands(data);
       })
       .catch(console.error);
 
@@ -271,21 +281,85 @@ export default function AdminDashboard() {
     }
   };
 
-  const handleAddBrand = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!brandName) return;
-
-    const newB = {
-      name: brandName,
-      count: "1 piece in now",
-      image: brandLogo || "https://images.unsplash.com/photo-1522335789203-aabd1fc54bc9?auto=format&fit=crop&q=80&w=800",
-      href: "/collections/all",
-    };
-
-    setBrands([...brands, newB]);
-    setShowAddBrandModal(false);
+  const openAddBrandModal = () => {
+    setEditingBrand(null);
     setBrandName("");
     setBrandLogo("");
+    setBrandHref("/collections/all");
+    setShowAddBrandModal(true);
+  };
+
+  const openEditBrandModal = (b: { name: string; image: string; href: string; count: string }) => {
+    setEditingBrand(b);
+    setBrandName(b.name);
+    setBrandLogo(b.image);
+    setBrandHref(b.href || "/collections/all");
+    setShowAddBrandModal(true);
+  };
+
+  const handleSaveBrand = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!brandName.trim()) return;
+
+    setSavingBrand(true);
+    try {
+      const isEditing = Boolean(editingBrand);
+      const res = await fetch("/api/brands", {
+        method: isEditing ? "PUT" : "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          ...(isEditing ? { originalName: editingBrand!.name } : {}),
+          name: brandName.trim(),
+          image: brandLogo.trim(),
+          href: brandHref.trim() || "/collections/all",
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok || !data.success) {
+        alert(data.error || "Failed to save brand");
+        return;
+      }
+      if (Array.isArray(data.brands)) {
+        setBrands(data.brands);
+      }
+      // Refresh products in case brand was renamed
+      if (isEditing && brandName.trim() !== editingBrand!.name) {
+        fetch("/api/products")
+          .then((r) => r.json())
+          .then((pData) => {
+            if (Array.isArray(pData)) setProducts(pData);
+          })
+          .catch(console.error);
+      }
+      setShowAddBrandModal(false);
+      setEditingBrand(null);
+      setBrandName("");
+      setBrandLogo("");
+      setBrandHref("/collections/all");
+    } catch (err) {
+      console.error(err);
+      alert("Error saving brand");
+    } finally {
+      setSavingBrand(false);
+    }
+  };
+
+  const handleDeleteBrand = async (name: string) => {
+    if (!confirm(`Delete brand "${name}"?`)) return;
+    try {
+      const res = await fetch(`/api/brands?name=${encodeURIComponent(name)}`, {
+        method: "DELETE",
+      });
+      const data = await res.json();
+      if (res.ok && data.success && Array.isArray(data.brands)) {
+        setBrands(data.brands);
+      } else {
+        alert(data.error || "Failed to delete brand");
+      }
+    } catch (err) {
+      console.error(err);
+      alert("Error deleting brand");
+    }
   };
 
   const handleAddCategory = (e: React.FormEvent) => {
@@ -1042,8 +1116,8 @@ export default function AdminDashboard() {
                 <p className="text-sm text-[#5c4738]">Manage boutique brands with custom uploaded logos.</p>
               </div>
               <button
-                onClick={() => setShowAddBrandModal(true)}
-                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#2a201c] text-sm font-bold text-[#f6f2ec] uppercase hover:bg-[#43342d] transition shadow-md"
+                onClick={openAddBrandModal}
+                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#2a201c] text-sm font-bold text-[#f6f2ec] uppercase hover:bg-[#43342d] transition shadow-md cursor-pointer"
               >
                 <PlusCircle className="size-4 text-[#c5eef2]" />
                 <span>Add Brand &amp; Logo</span>
@@ -1051,17 +1125,40 @@ export default function AdminDashboard() {
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-6">
-              {brands.map((b) => (
-                <div key={b.name} className="p-6 rounded-2xl bg-[#fdfbf7] border border-[#e2d8cb] text-center space-y-4 shadow-sm">
-                  <div className="aspect-[4/3] w-full flex items-center justify-center p-3 bg-[#efe9e0] rounded-xl">
-                    <img src={b.image} alt={b.name} className="max-h-full max-w-full object-contain" />
+              {brands.map((b) => {
+                const linkedCount = products.filter(
+                  (p) => p.brand.toLowerCase() === b.name.toLowerCase()
+                ).length;
+                return (
+                  <div key={b.name} className="p-6 rounded-2xl bg-[#fdfbf7] border border-[#e2d8cb] text-center space-y-4 shadow-sm relative group">
+                    <div className="aspect-[4/3] w-full flex items-center justify-center p-3 bg-[#efe9e0] rounded-xl">
+                      <img src={b.image} alt={b.name} className="max-h-full max-w-full object-contain" />
+                    </div>
+                    <div>
+                      <h4 className="font-display text-xl font-bold text-[#2a201c]">{b.name}</h4>
+                      <p className="text-xs text-[#8c7361] mt-1">
+                        {linkedCount} {linkedCount === 1 ? "piece" : "pieces"} linked
+                      </p>
+                    </div>
+                    <div className="flex items-center justify-center gap-2 pt-2 border-t border-[#e2d8cb]/60">
+                      <button
+                        onClick={() => openEditBrandModal(b)}
+                        className="px-3 py-1.5 rounded-lg bg-[#efe9e0] hover:bg-[#c5eef2] text-xs font-semibold text-[#2a201c] inline-flex items-center gap-1.5 transition cursor-pointer"
+                      >
+                        <Pencil className="size-3.5" />
+                        <span>Edit</span>
+                      </button>
+                      <button
+                        onClick={() => handleDeleteBrand(b.name)}
+                        className="p-1.5 rounded-lg hover:bg-red-50 text-red-600 transition cursor-pointer"
+                        title="Delete Brand"
+                      >
+                        <Trash2 className="size-3.5" />
+                      </button>
+                    </div>
                   </div>
-                  <div>
-                    <h4 className="font-display text-xl font-bold text-[#2a201c]">{b.name}</h4>
-                    <p className="text-xs text-[#8c7361] mt-1">{b.count}</p>
-                  </div>
-                </div>
-              ))}
+                );
+              })}
             </div>
           </div>
         )}
@@ -1154,11 +1251,17 @@ export default function AdminDashboard() {
                   <input
                     type="text"
                     required
+                    list="brands-list"
                     placeholder="e.g. Longines"
                     value={newBrand}
                     onChange={(e) => setNewBrand(e.target.value)}
                     className="w-full bg-[#efe9e0] border border-[#e2d8cb] rounded-xl px-4 py-2 text-sm text-[#2a201c] focus:outline-none focus:border-[#9edae1]"
                   />
+                  <datalist id="brands-list">
+                    {brands.map((b) => (
+                      <option key={b.name} value={b.name} />
+                    ))}
+                  </datalist>
                 </div>
                 <div>
                   <label className="block text-xs uppercase text-[#5c4738] font-bold mb-1">Category</label>
@@ -1268,21 +1371,26 @@ export default function AdminDashboard() {
         </div>
       )}
 
-      {/* Add Brand & Logo Modal */}
+      {/* Add / Edit Brand & Logo Modal */}
       {showAddBrandModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm p-4">
           <div className="bg-[#fdfbf7] border border-[#e2d8cb] rounded-2xl w-full max-w-md p-6 space-y-6 shadow-2xl">
             <div className="flex items-center justify-between border-b border-[#e2d8cb] pb-4">
-              <h3 className="font-display text-xl font-bold text-[#2a201c]">Add Brand Maison &amp; Logo</h3>
+              <h3 className="font-display text-xl font-bold text-[#2a201c]">
+                {editingBrand ? "Edit Brand & Logo" : "Add Brand Maison & Logo"}
+              </h3>
               <button
-                onClick={() => setShowAddBrandModal(false)}
+                onClick={() => {
+                  setShowAddBrandModal(false);
+                  setEditingBrand(null);
+                }}
                 className="text-[#5c4738] hover:text-[#2a201c] text-lg font-bold"
               >
                 ✕
               </button>
             </div>
 
-            <form onSubmit={handleAddBrand} className="space-y-4">
+            <form onSubmit={handleSaveBrand} className="space-y-4">
               <div>
                 <label className="block text-xs uppercase text-[#5c4738] font-bold mb-1">Brand Name</label>
                 <input
@@ -1291,6 +1399,17 @@ export default function AdminDashboard() {
                   placeholder="e.g. Patek Philippe or Chanel"
                   value={brandName}
                   onChange={(e) => setBrandName(e.target.value)}
+                  className="w-full bg-[#efe9e0] border border-[#e2d8cb] rounded-xl px-4 py-2 text-sm text-[#2a201c] focus:outline-none focus:border-[#9edae1]"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs uppercase text-[#5c4738] font-bold mb-1">Target Link (optional)</label>
+                <input
+                  type="text"
+                  placeholder="/collections/all or /products/..."
+                  value={brandHref}
+                  onChange={(e) => setBrandHref(e.target.value)}
                   className="w-full bg-[#efe9e0] border border-[#e2d8cb] rounded-xl px-4 py-2 text-sm text-[#2a201c] focus:outline-none focus:border-[#9edae1]"
                 />
               </div>
@@ -1334,16 +1453,20 @@ export default function AdminDashboard() {
               <div className="flex justify-end gap-3 pt-4 border-t border-[#e2d8cb]">
                 <button
                   type="button"
-                  onClick={() => setShowAddBrandModal(false)}
+                  onClick={() => {
+                    setShowAddBrandModal(false);
+                    setEditingBrand(null);
+                  }}
                   className="px-4 py-2 rounded-xl text-sm text-[#5c4738] hover:text-[#2a201c]"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
-                  className="px-6 py-2 rounded-xl bg-[#2a201c] text-sm font-bold text-[#f6f2ec] uppercase shadow-md cursor-pointer hover:bg-[#43342d]"
+                  disabled={savingBrand}
+                  className="px-6 py-2 rounded-xl bg-[#2a201c] text-sm font-bold text-[#f6f2ec] uppercase shadow-md cursor-pointer hover:bg-[#43342d] disabled:opacity-50"
                 >
-                  Save Brand
+                  {savingBrand ? "Saving..." : editingBrand ? "Save Changes" : "Save Brand"}
                 </button>
               </div>
             </form>

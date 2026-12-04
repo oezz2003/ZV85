@@ -99,9 +99,6 @@ export default function Footer() {
       </div>
       <div className="mx-auto max-w-6xl px-5 pb-8 flex items-center justify-between text-sm text-[#8c7361] md:px-6 border-t border-[#e2d8cb]/60 pt-6">
         <p>© 2026 ZV85 Boutique</p>
-        <Link href="/admin" className="hover:text-[#2a201c] transition font-medium">
-          Admin
-        </Link>
       </div>
     </footer>
   );

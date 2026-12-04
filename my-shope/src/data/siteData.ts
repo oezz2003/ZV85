@@ -143,7 +143,14 @@ export const PRODUCTS: Product[] = [
   },
 ];
 
-export const BRANDS = [
+export interface Brand {
+  name: string;
+  count: string;
+  image: string;
+  href: string;
+}
+
+export const BRANDS: Brand[] = [
   {
     name: "Longines",
     count: "7 pieces in now",
