@@ -1,6 +1,14 @@
 node_modules
+my-shope/node_modules
 .next
+my-shope/.next
+.vercel
+my-shope/.vercel
 .git
 .env*.local
 *.log
+*.tsbuildinfo
 venv
+analysis
+*.py
+scraped_page.html
