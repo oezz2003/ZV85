@@ -1,0 +1,87 @@
+{
+  "header": {
+    "logo": "ZV85 BOUTIQUE",
+    "links": [
+      {
+        "text": "Shop",
+        "href": "/collections/all"
+      },
+      {
+        "text": "Watches",
+        "href": "/collections/watches"
+      },
+      {
+        "text": "Bags",
+        "href": "/collections/bags"
+      },
+      {
+        "text": "About",
+        "href": "/pages/about-us"
+      },
+      {
+        "text": "Sell With Us",
+        "href": "/pages/sell-with-us"
+      }
+    ]
+  },
+  "faqs": [
+    {
+      "question": "Are these original?",
+      "answer": ""
+    },
+    {
+      "question": "Can you get a piece that is not on the site?",
+      "answer": ""
+    },
+    {
+      "question": "Where do you ship from?",
+      "answer": ""
+    },
+    {
+      "question": "What if it is not as described?",
+      "answer": ""
+    }
+  ],
+  "brands": [
+    {
+      "name": "ZV85 BOUTIQUE",
+      "count": "Shop",
+      "img": "https://assets-2-prod.whop.com/public/uploads/2026-09-30/550a34b9-9dba-4701-b56b-5eeaa1a907bf/image.webp"
+    },
+    {
+      "name": "Shop by brand",
+      "count": "Longines",
+      "img": "https://assets-2-prod.whop.com/public/uploads/2026-09-30/550a34b9-9dba-4701-b56b-5eeaa1a907bf/image.webp"
+    },
+    {
+      "name": "Shop by brand",
+      "count": "Longines",
+      "img": "https://assets-2-prod.whop.com/public/uploads/2026-09-30/550a34b9-9dba-4701-b56b-5eeaa1a907bf/image.webp"
+    },
+    {
+      "name": "Longines",
+      "count": "7 pieces in now",
+      "img": "https://assets-2-prod.whop.com/public/uploads/2026-09-30/550a34b9-9dba-4701-b56b-5eeaa1a907bf/image.webp"
+    },
+    {
+      "name": "Longines",
+      "count": "7 pieces in now",
+      "img": "https://assets-2-prod.whop.com/public/uploads/2026-09-30/550a34b9-9dba-4701-b56b-5eeaa1a907bf/image.webp"
+    },
+    {
+      "name": "Ted Baker",
+      "count": "1 piece in now",
+      "img": "https://assets-2-prod.whop.com/public/uploads/2026-09-30/0c1873e1-20b5-4591-8434-630f5c14703e/image.webp"
+    },
+    {
+      "name": "Furlan Marri",
+      "count": "1 piece in now",
+      "img": "https://assets-2-prod.whop.com/public/uploads/2026-09-30/b6647ed0-65dd-4c07-905a-4e5be33287f0/image.webp"
+    },
+    {
+      "name": "Michael Kors",
+      "count": "5 pieces in now",
+      "img": "https://assets-2-prod.whop.com/public/uploads/2026-09-30/c8704d5f-b4c2-4468-9e3c-85c5c27644bd/image.webp"
+    }
+  ]
+}

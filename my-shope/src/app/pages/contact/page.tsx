@@ -2,6 +2,7 @@ import Link from "next/link";
 import { Mail, MapPin, MessageCircle, ExternalLink } from "lucide-react";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
+import { WHATSAPP_URL } from "@/data/siteData";
 
 export default function ContactPage() {
   return (
@@ -47,7 +48,7 @@ export default function ContactPage() {
               <h3 className="font-bold text-base text-[#2a201c]">WhatsApp Desk</h3>
               <p className="text-xs text-[#5c4738]">Direct voice &amp; chat with our sourcers</p>
               <a
-                href="https://wa.me/?text=Hello%20ZV85%20Boutique"
+                href={WHATSAPP_URL}
                 target="_blank"
                 rel="noreferrer"
                 className="inline-block text-xs font-bold text-[#2a201c] underline decoration-[#9edae1] decoration-2 underline-offset-4"

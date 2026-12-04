@@ -2,6 +2,7 @@ import Link from "next/link";
 import { ShieldCheck, Truck, MapPin, MessageCircle, Clock, ArrowLeft } from "lucide-react";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
+import { WHATSAPP_URL } from "@/data/siteData";
 
 export default function ShippingPolicyPage() {
   return (
@@ -123,7 +124,7 @@ export default function ShippingPolicyPage() {
             </p>
             <div className="pt-2">
               <a
-                href="https://wa.me/?text=Hello%20ZV85%20Boutique,%20I%20would%20like%20to%20confirm%20delivery%20and%20handover%20arrangements."
+                href={WHATSAPP_URL}
                 target="_blank"
                 rel="noreferrer"
                 className="inline-flex items-center justify-center gap-2.5 px-8 py-3.5 rounded-xl bg-[#2a201c] text-[#f6f2ec] text-xs uppercase font-bold tracking-widest hover:bg-[#43342d] transition shadow-md"

@@ -1,20 +1,32 @@
 "use client";
 
 import Link from "next/link";
-import { useRef } from "react";
+import { useRef, useState, useEffect } from "react";
 import { ArrowRight, Check, ChevronLeft, ChevronRight } from "lucide-react";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import ProductCard from "@/components/ProductCard";
-import { PRODUCTS, BRANDS, FAQS } from "@/data/siteData";
+import { PRODUCTS, BRANDS, FAQS, Product } from "@/data/siteData";
 
 export default function Home() {
+  const [products, setProducts] = useState<Product[]>(PRODUCTS);
   const newArrivalsRef = useRef<HTMLDivElement>(null);
   const bagsRef = useRef<HTMLDivElement>(null);
 
-  const newArrivals = PRODUCTS.slice(0, 4);
-  const watches = PRODUCTS.filter((p) => p.category === "WATCHES");
-  const bags = PRODUCTS.filter((p) => p.category === "BAGS");
+  useEffect(() => {
+    fetch("/api/products", { cache: "no-store" })
+      .then((res) => res.json())
+      .then((data) => {
+        if (Array.isArray(data) && data.length > 0) {
+          setProducts(data);
+        }
+      })
+      .catch(console.error);
+  }, []);
+
+  const newArrivals = products.slice(0, 4);
+  const watches = products.filter((p) => p.category === "WATCHES");
+  const bags = products.filter((p) => p.category === "BAGS");
 
   const scrollLeft = (ref: React.RefObject<HTMLDivElement | null>) => {
     if (ref.current) {

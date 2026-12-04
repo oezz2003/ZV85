@@ -1,11 +1,13 @@
 import { Suspense } from "react";
+import { connection } from "next/server";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowLeft, Check, MessageCircle, Lock, Truck } from "lucide-react";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import ProductCard from "@/components/ProductCard";
-import { PRODUCTS } from "@/data/siteData";
+import { PRODUCTS, WHATSAPP_URL } from "@/data/siteData";
+import { getProducts } from "@/lib/productsStore";
 
 export async function generateStaticParams() {
   return PRODUCTS.map((product) => {
@@ -21,14 +23,16 @@ interface PageProps {
 }
 
 async function ProductContent({ params }: PageProps) {
+  await connection();
   const { slug } = await params;
-  const product = PRODUCTS.find((p) => p.href.includes(slug) || p.id === slug);
+  const products = await getProducts();
+  const product = products.find((p) => p.href.includes(slug) || p.id === slug);
 
   if (!product) {
     notFound();
   }
 
-  const related = PRODUCTS.filter((p) => p.category === product.category && p.id !== product.id).slice(0, 3);
+  const related = products.filter((p) => p.category === product.category && p.id !== product.id).slice(0, 3);
   const isDirectPrice = product.price.startsWith("EGP");
 
   return (
@@ -107,7 +111,7 @@ async function ProductContent({ params }: PageProps) {
           {/* Action Buttons */}
           <div className="space-y-4 pt-4 border-t border-[#e2d8cb]">
             <a
-              href={`https://wa.me/?text=Hello%20ZV85%20Boutique,%20I%20would%20like%20to%20order%20the%20${encodeURIComponent(product.name)}%20(${encodeURIComponent(product.price)})`}
+              href={WHATSAPP_URL}
               target="_blank"
               rel="noreferrer"
               className="w-full inline-flex min-h-13 items-center justify-center gap-3 rounded-xl bg-[#2a201c] px-8 text-sm font-bold tracking-wider text-[#f6f2ec] uppercase transition hover:bg-[#43342d] shadow-md"

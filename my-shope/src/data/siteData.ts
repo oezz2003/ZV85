@@ -1,3 +1,6 @@
+export const WHATSAPP_URL =
+  process.env.NEXT_PUBLIC_WHATSAPP_URL || "https://wa.me/message/DZFFTCIJVWOQK1";
+
 export interface Product {
   id: string;
   name: string;

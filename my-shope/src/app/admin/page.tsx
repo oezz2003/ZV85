@@ -27,7 +27,8 @@ import {
   Send,
   Share2,
   Sparkles,
-  Globe
+  Globe,
+  Pencil
 } from "lucide-react";
 import { PRODUCTS, BRANDS as INITIAL_BRANDS, Product } from "@/data/siteData";
 
@@ -51,8 +52,10 @@ export default function AdminDashboard() {
   const [searchTerm, setSearchTerm] = useState("");
   const [activeTab, setActiveTab] = useState<"products" | "sell-submissions" | "partners" | "affiliates" | "leads" | "brands" | "categories">("products");
   
-  // New product form
+  // New / Edit product form
   const [showAddModal, setShowAddModal] = useState(false);
+  const [editingProduct, setEditingProduct] = useState<Product | null>(null);
+  const [savingProduct, setSavingProduct] = useState(false);
   const [newTitle, setNewTitle] = useState("");
   const [newBrand, setNewBrand] = useState("");
   const [newCategory, setNewCategory] = useState<string>("WATCHES");
@@ -84,9 +87,16 @@ export default function AdminDashboard() {
       });
   }, []);
 
-  // Load Leads, Partner Applications, and Sell Submissions once authenticated
+  // Load Products, Leads, Partner Applications, and Sell Submissions once authenticated
   useEffect(() => {
     if (!isAuthenticated) return;
+
+    fetch("/api/products")
+      .then((res) => res.json())
+      .then((data) => {
+        if (Array.isArray(data)) setProducts(data);
+      })
+      .catch(console.error);
 
     fetch("/api/leads")
       .then((res) => res.json())
@@ -194,29 +204,71 @@ export default function AdminDashboard() {
     }
   };
 
-  const handleAddProduct = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!newTitle) return;
-
-    const slug = newTitle.toLowerCase().replace(/[^a-z0-9]+/g, "-");
-    const item: Product = {
-      id: slug,
-      name: newTitle,
-      brand: newBrand || "Boutique Selection",
-      category: newCategory as any,
-      price: newPrice.startsWith("EGP") ? newPrice : `EGP ${newPrice}`,
-      href: `/products/${slug}`,
-      image: newImg || "https://images.unsplash.com/photo-1522335789203-aabd1fc54bc9?auto=format&fit=crop&q=80&w=800",
-      description: newDescription || undefined,
-    };
-
-    setProducts([item, ...products]);
-    setShowAddModal(false);
+  const openAddModal = () => {
+    setEditingProduct(null);
     setNewTitle("");
     setNewBrand("");
+    setNewCategory("WATCHES");
     setNewPrice("");
     setNewDescription("");
     setNewImg("");
+    setShowAddModal(true);
+  };
+
+  const openEditModal = (product: Product) => {
+    setEditingProduct(product);
+    setNewTitle(product.name);
+    setNewBrand(product.brand);
+    setNewCategory(product.category);
+    setNewPrice(product.price);
+    setNewDescription(product.description || "");
+    setNewImg(product.image);
+    setShowAddModal(true);
+  };
+
+  const handleSaveProduct = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!newTitle.trim()) return;
+
+    setSavingProduct(true);
+    try {
+      const isEditing = Boolean(editingProduct);
+      const res = await fetch("/api/products", {
+        method: isEditing ? "PUT" : "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          ...(isEditing ? { id: editingProduct!.id } : {}),
+          name: newTitle,
+          brand: newBrand || "Boutique Selection",
+          category: newCategory,
+          price: newPrice,
+          image: newImg,
+          description: newDescription,
+        }),
+      });
+
+      const data = await res.json();
+      if (!res.ok || !data.success) {
+        alert(data.error || "Failed to save product");
+        return;
+      }
+
+      if (Array.isArray(data.products)) {
+        setProducts(data.products);
+      }
+      setShowAddModal(false);
+      setEditingProduct(null);
+      setNewTitle("");
+      setNewBrand("");
+      setNewPrice("");
+      setNewDescription("");
+      setNewImg("");
+    } catch (err) {
+      console.error(err);
+      alert("Error saving product");
+    } finally {
+      setSavingProduct(false);
+    }
   };
 
   const handleAddBrand = (e: React.FormEvent) => {
@@ -251,9 +303,21 @@ export default function AdminDashboard() {
     }
   };
 
-  const handleDelete = (id: string) => {
-    if (confirm("Are you sure you want to remove this piece from inventory?")) {
-      setProducts(products.filter((p) => p.id !== id));
+  const handleDelete = async (id: string) => {
+    if (!confirm("Are you sure you want to remove this piece from inventory?")) return;
+    try {
+      const res = await fetch(`/api/products?id=${encodeURIComponent(id)}`, {
+        method: "DELETE",
+      });
+      const data = await res.json();
+      if (res.ok && data.success && Array.isArray(data.products)) {
+        setProducts(data.products);
+      } else {
+        alert(data.error || "Failed to delete product");
+      }
+    } catch (err) {
+      console.error(err);
+      alert("Error deleting product");
     }
   };
 
@@ -539,7 +603,7 @@ export default function AdminDashboard() {
               </div>
 
               <button
-                onClick={() => setShowAddModal(true)}
+                onClick={openAddModal}
                 className="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-[#2a201c] text-sm font-bold text-[#f6f2ec] uppercase hover:bg-[#43342d] transition shadow-md cursor-pointer"
               >
                 <PlusCircle className="size-4 text-[#c5eef2]" />
@@ -585,7 +649,7 @@ export default function AdminDashboard() {
                         <td className="py-4 px-6 font-display font-bold text-[#2a201c]">
                           {p.price}
                         </td>
-                        <td className="py-4 px-6 text-right space-x-2">
+                        <td className="py-4 px-6 text-right space-x-1">
                           <Link
                             href={p.href}
                             target="_blank"
@@ -594,6 +658,13 @@ export default function AdminDashboard() {
                           >
                             <Eye className="size-4" />
                           </Link>
+                          <button
+                            onClick={() => openEditModal(p)}
+                            className="p-2 inline-flex items-center rounded-lg hover:bg-[#c5eef2]/60 text-[#5c4738] hover:text-[#2a201c] transition cursor-pointer"
+                            title="Edit Piece"
+                          >
+                            <Pencil className="size-4" />
+                          </button>
                           <button
                             onClick={() => handleDelete(p.id)}
                             className="p-2 inline-flex items-center rounded-lg hover:bg-red-50 text-red-600 transition cursor-pointer"
@@ -1045,21 +1116,26 @@ export default function AdminDashboard() {
 
       </div>
 
-      {/* Add Piece Modal */}
+      {/* Add / Edit Piece Modal */}
       {showAddModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm p-4">
           <div className="bg-[#fdfbf7] border border-[#e2d8cb] rounded-2xl w-full max-w-lg p-6 space-y-6 shadow-2xl max-h-[90vh] overflow-y-auto">
             <div className="flex items-center justify-between border-b border-[#e2d8cb] pb-4">
-              <h3 className="font-display text-xl font-bold text-[#2a201c]">Add Piece to Boutique</h3>
+              <h3 className="font-display text-xl font-bold text-[#2a201c]">
+                {editingProduct ? "Edit Piece" : "Add Piece to Boutique"}
+              </h3>
               <button
-                onClick={() => setShowAddModal(false)}
+                onClick={() => {
+                  setShowAddModal(false);
+                  setEditingProduct(null);
+                }}
                 className="text-[#5c4738] hover:text-[#2a201c] text-lg font-bold"
               >
                 ✕
               </button>
             </div>
 
-            <form onSubmit={handleAddProduct} className="space-y-4">
+            <form onSubmit={handleSaveProduct} className="space-y-4">
               <div>
                 <label className="block text-xs uppercase text-[#5c4738] font-bold mb-1">Piece Title</label>
                 <input
@@ -1102,14 +1178,23 @@ export default function AdminDashboard() {
 
               <div>
                 <label className="block text-xs uppercase text-[#5c4738] font-bold mb-1">Price</label>
-                <input
-                  type="text"
-                  required
-                  placeholder="e.g. EGP 95,000 or Contact us"
-                  value={newPrice}
-                  onChange={(e) => setNewPrice(e.target.value)}
-                  className="w-full bg-[#efe9e0] border border-[#e2d8cb] rounded-xl px-4 py-2 text-sm text-[#2a201c] focus:outline-none focus:border-[#9edae1]"
-                />
+                <div className="flex gap-2">
+                  <input
+                    type="text"
+                    required
+                    placeholder="e.g. 95000, EGP 95,000 or Contact us"
+                    value={newPrice}
+                    onChange={(e) => setNewPrice(e.target.value)}
+                    className="flex-1 bg-[#efe9e0] border border-[#e2d8cb] rounded-xl px-4 py-2 text-sm text-[#2a201c] focus:outline-none focus:border-[#9edae1]"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setNewPrice("Contact us")}
+                    className="px-3 py-2 rounded-xl bg-[#efe9e0] border border-[#e2d8cb] text-xs font-semibold text-[#5c4738] hover:text-[#2a201c] hover:border-[#9edae1] transition cursor-pointer shrink-0"
+                  >
+                    Contact us
+                  </button>
+                </div>
               </div>
 
               <div>
@@ -1162,16 +1247,20 @@ export default function AdminDashboard() {
               <div className="flex justify-end gap-3 pt-4 border-t border-[#e2d8cb]">
                 <button
                   type="button"
-                  onClick={() => setShowAddModal(false)}
+                  onClick={() => {
+                    setShowAddModal(false);
+                    setEditingProduct(null);
+                  }}
                   className="px-4 py-2 rounded-xl text-sm text-[#5c4738] hover:text-[#2a201c]"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
-                  className="px-6 py-2 rounded-xl bg-[#2a201c] text-sm font-bold text-[#f6f2ec] uppercase shadow-md cursor-pointer hover:bg-[#43342d]"
+                  disabled={savingProduct}
+                  className="px-6 py-2 rounded-xl bg-[#2a201c] text-sm font-bold text-[#f6f2ec] uppercase shadow-md cursor-pointer hover:bg-[#43342d] disabled:opacity-50"
                 >
-                  Add Piece
+                  {savingProduct ? "Saving..." : editingProduct ? "Save Changes" : "Add Piece"}
                 </button>
               </div>
             </form>

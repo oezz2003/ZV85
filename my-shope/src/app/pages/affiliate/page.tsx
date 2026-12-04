@@ -5,6 +5,7 @@ import Link from "next/link";
 import { ArrowLeft, CheckCircle2, Send, Sparkles, Share2, Users, Globe2, Award, HeartHandshake } from "lucide-react";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
+import { WHATSAPP_URL } from "@/data/siteData";
 
 export default function AffiliatePage() {
   const [formData, setFormData] = useState({
@@ -126,7 +127,7 @@ export default function AffiliatePage() {
                   Return to Collection
                 </Link>
                 <a
-                  href={`https://wa.me/?text=Hello%20ZV85%20Boutique,%20I%20just%20submitted%20my%20Affiliate%20Application%20under%20the%20name%20${encodeURIComponent(formData.fullName)}.`}
+                  href={WHATSAPP_URL}
                   target="_blank"
                   rel="noreferrer"
                   className="px-6 py-3 rounded-xl border border-[#e2d8cb] bg-[#efe9e0] text-xs font-bold uppercase tracking-widest text-[#2a201c] hover:bg-[#e2d8cb] transition"
