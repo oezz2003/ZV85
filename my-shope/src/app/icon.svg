@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <rect width="64" height="64" rx="16" fill="#2a201c" />
+  <rect x="3" y="3" width="58" height="58" rx="13" stroke="#c5eef2" stroke-opacity="0.35" stroke-width="1.5" />
+  <text
+    x="32"
+    y="39"
+    text-anchor="middle"
+    fill="#f6f2ec"
+    font-family="Georgia, 'Times New Roman', serif"
+    font-size="24"
+    font-weight="700"
+    letter-spacing="1.5"
+  >
+    ZV
+  </text>
+  <circle cx="32" cy="49" r="2.2" fill="#c5eef2" />
+</svg>
