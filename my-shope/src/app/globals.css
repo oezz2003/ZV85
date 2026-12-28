@@ -23,6 +23,7 @@
   --muted: #5c4738;
   --line: #e2d8cb;
   --radius-card: 1rem;
+  --ease-luxury: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 html, body {
@@ -85,3 +86,133 @@ html, body {
   scrollbar-width: none;
 }
 
+/* ===== Luxury Entrance & Hero Animations ===== */
+@keyframes heroFadeUp {
+  from {
+    opacity: 0;
+    transform: translateY(22px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes heroProgressFill {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+
+.hero-stagger > * {
+  opacity: 0;
+  animation: heroFadeUp 0.85s var(--ease-luxury) forwards;
+}
+.hero-stagger > *:nth-child(1) { animation-delay: 0.05s; }
+.hero-stagger > *:nth-child(2) { animation-delay: 0.16s; }
+.hero-stagger > *:nth-child(3) { animation-delay: 0.28s; }
+.hero-stagger > *:nth-child(4) { animation-delay: 0.40s; }
+
+.hero-visual-enter {
+  opacity: 0;
+  animation: heroFadeUp 0.95s var(--ease-luxury) 0.22s forwards;
+}
+
+.hero-progress-bar {
+  transform-origin: left center;
+  animation: heroProgressFill 4.8s linear forwards;
+}
+
+/* Stacked Cross-Fade Hero Slides */
+.hero-slide {
+  transition: opacity 900ms var(--ease-luxury), transform 1100ms var(--ease-luxury);
+  will-change: opacity, transform;
+}
+.hero-slide-active {
+  opacity: 1;
+  transform: scale(1) translateY(0);
+  pointer-events: auto;
+  z-index: 2;
+}
+.hero-slide-inactive {
+  opacity: 0;
+  transform: scale(1.045) translateY(8px);
+  pointer-events: none;
+  z-index: 1;
+}
+
+.hero-caption {
+  transition: opacity 650ms var(--ease-luxury) 140ms, transform 750ms var(--ease-luxury) 140ms;
+}
+.hero-slide-active .hero-caption {
+  opacity: 1;
+  transform: translateY(0);
+}
+.hero-slide-inactive .hero-caption {
+  opacity: 0;
+  transform: translateY(14px);
+}
+
+/* Global Scroll Reveal */
+.scroll-reveal {
+  opacity: 0;
+  transform: translateY(22px) scale(0.988);
+  transition:
+    opacity 0.65s var(--ease-luxury),
+    transform 0.72s var(--ease-luxury);
+  will-change: opacity, transform;
+}
+
+.scroll-reveal.is-revealed {
+  opacity: 1;
+  transform: translateY(0) scale(1);
+}
+
+/* Infinite Brand Marquee Loop */
+@keyframes brandMarquee {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(-50%);
+  }
+}
+
+.brand-marquee-track {
+  display: flex;
+  width: max-content;
+  animation: brandMarquee 28s linear infinite;
+  will-change: transform;
+}
+
+.brand-marquee-wrapper:hover .brand-marquee-track {
+  animation-play-state: paused;
+}
+
+/* Subtle luxury card hover polish */
+.product-card {
+  transition: transform 0.45s var(--ease-luxury);
+}
+.product-card:hover {
+  transform: translateY(-4px);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hero-stagger > *,
+  .hero-visual-enter,
+  .scroll-reveal {
+    opacity: 1 !important;
+    transform: none !important;
+    animation: none !important;
+    transition: none !important;
+  }
+  .hero-slide,
+  .hero-caption,
+  .brand-marquee-track {
+    animation: none !important;
+    transition: none !important;
+  }
+}

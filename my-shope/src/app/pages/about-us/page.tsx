@@ -17,9 +17,9 @@ export default function AboutPage() {
             <div className="relative">
               <div className="aspect-square w-full rounded-[3rem] overflow-hidden bg-[#F2ECE1] border-2 border-[#E8DFD3] shadow-2xl relative">
                 <img
-                  src="https://assets-2-prod.whop.com/public/uploads/2026-09-28/f25c8b71-b244-4f7f-ba0f-50082b32dbfc/image.png"
+                  src="/abdelrahman.jpg"
                   alt="Abdelrahman Al-Hashimi"
-                  className="size-full object-cover"
+                  className="size-full object-cover object-top"
                 />
                 <div className="absolute bottom-6 inset-x-6 p-6 rounded-[2rem] bg-white/95 backdrop-blur-md border border-[#E8DFD3] flex items-center justify-between shadow-xl">
                   <div>
@@ -27,7 +27,7 @@ export default function AboutPage() {
                     <p className="text-xs text-[#A39084] uppercase tracking-widest font-bold mt-0.5">Founder &amp; Head Sourcer</p>
                   </div>
                   <span className="text-xs font-bold px-4 py-1.5 rounded-full bg-[#C5EEF2] border border-[#9CDAE1] text-[#1A1513]">
-                    Cairo Boutique
+                    Online Only
                   </span>
                 </div>
               </div>
@@ -45,7 +45,7 @@ export default function AboutPage() {
                 Founded by Abdelrahman Al-Hashimi, <strong>ZV85 Boutique</strong> was established to set an absolute standard of authenticity in Egypt. In an industry crowded with anonymous feeds and gray claims, we stand by every piece physically.
               </p>
               <p className="text-lg text-[#6E5D53] leading-relaxed">
-                Every timepiece, designer bag, and jewel listed on this site is hand-selected, verified in our Cairo showroom, and guaranteed 100% original.
+                Every timepiece, designer bag, accessory, and jewel listed on this site is hand-selected, rigorously authenticated, and delivered directly to you through our online-only service — guaranteed 100% original.
               </p>
               <div className="pt-2">
                 <a

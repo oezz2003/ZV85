@@ -61,10 +61,10 @@ export default function ContactPage() {
               <div className="size-10 rounded-full bg-[#c5eef2] border border-[#9edae1] flex items-center justify-center mx-auto text-[#2a201c]">
                 <MapPin className="size-5" />
               </div>
-              <h3 className="font-bold text-base text-[#2a201c]">Showroom</h3>
-              <p className="text-xs text-[#5c4738]">Cairo, Egypt</p>
+              <h3 className="font-bold text-base text-[#2a201c]">Online Delivery</h3>
+              <p className="text-xs text-[#5c4738]">Online-only service across Egypt</p>
               <span className="inline-block text-xs font-bold text-[#8c7361]">
-                By Private Appointment
+                Secured Handover
               </span>
             </div>
           </div>

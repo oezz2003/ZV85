@@ -32,6 +32,21 @@ export default function Footer() {
               </Link>
             </li>
             <li>
+              <Link className="text-[#5c4738] no-underline hover:text-[#2a201c] transition" href="/collections/jewelry">
+                Jewelry
+              </Link>
+            </li>
+            <li>
+              <Link className="text-[#5c4738] no-underline hover:text-[#2a201c] transition" href="/collections/accessories">
+                Accessories
+              </Link>
+            </li>
+            <li>
+              <Link className="text-[#5c4738] no-underline hover:text-[#2a201c] transition" href="/brands">
+                Shop by Brand
+              </Link>
+            </li>
+            <li>
               <Link className="text-[#5c4738] no-underline hover:text-[#2a201c] transition" href="/pages/about-us">
                 About
               </Link>
@@ -39,11 +54,6 @@ export default function Footer() {
             <li>
               <Link className="text-[#5c4738] no-underline hover:text-[#2a201c] transition" href="/pages/sell-with-us">
                 Sell With Us
-              </Link>
-            </li>
-            <li>
-              <Link className="text-[#5c4738] no-underline hover:text-[#2a201c] transition" href="/pages/join-marketplace">
-                Join Marketplace
               </Link>
             </li>
             <li>

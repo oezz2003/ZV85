@@ -84,7 +84,7 @@ export default function JoinMarketplacePage() {
               <div className="size-10 rounded-xl bg-[#c5eef2] border border-[#9edae1] flex items-center justify-center font-bold text-sm text-[#2a201c]">
                 <Store className="size-5" />
               </div>
-              <h3 className="font-display text-lg font-bold text-[#2a201c]">Cairo Private Showroom</h3>
+              <h3 className="font-display text-lg font-bold text-[#2a201c]">Nationwide Online Reach</h3>
               <p className="text-xs text-[#5c4738] leading-relaxed">
                 Take advantage of our Cairo inspection, escrow verification, and insured armored dispatch.
               </p>

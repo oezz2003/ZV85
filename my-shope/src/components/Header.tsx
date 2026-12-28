@@ -1,11 +1,41 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Menu, X } from "lucide-react";
+
+const KNOWN_CATEGORY_ROUTES: Record<string, string> = {
+  WATCHES: "/collections/watches",
+  BAGS: "/collections/bags",
+  ACCESSORIES: "/collections/accessories",
+  JEWELRY: "/collections/jewelry",
+};
+
+function formatCategoryLabel(cat: string): string {
+  const lower = cat.toLowerCase();
+  return lower.charAt(0).toUpperCase() + lower.slice(1);
+}
+
+function getCategoryHref(cat: string): string {
+  const upper = cat.toUpperCase();
+  if (KNOWN_CATEGORY_ROUTES[upper]) return KNOWN_CATEGORY_ROUTES[upper];
+  return `/collections/all?category=${encodeURIComponent(upper)}`;
+}
 
 export default function Header() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [categories, setCategories] = useState<string[]>([]);
+
+  useEffect(() => {
+    fetch("/api/categories", { cache: "no-store" })
+      .then((res) => res.json())
+      .then((data) => {
+        if (Array.isArray(data)) {
+          setCategories(data);
+        }
+      })
+      .catch(console.error);
+  }, []);
 
   return (
     <header className="border-b border-[#e2d8cb] bg-[#f6f2ec] sticky top-0 z-50">
@@ -18,24 +48,24 @@ export default function Header() {
         </Link>
 
         {/* Desktop Nav */}
-        <nav className="hidden items-center gap-8 text-sm tracking-wide text-[#5c4738] md:flex">
-          <Link className="text-[#5c4738] no-underline hover:text-[#2a201c] transition" href="/collections/all">
-            Shop
+        <nav className="hidden items-center gap-5 lg:gap-7 text-sm tracking-wide text-[#5c4738] whitespace-nowrap md:flex">
+          <Link className="text-[#5c4738] no-underline hover:text-[#2a201c] transition" href="/brands">
+            Shop by Brand
           </Link>
-          <Link className="text-[#5c4738] no-underline hover:text-[#2a201c] transition" href="/collections/watches">
-            Watches
-          </Link>
-          <Link className="text-[#5c4738] no-underline hover:text-[#2a201c] transition" href="/collections/bags">
-            Bags
-          </Link>
+          {categories.map((cat) => (
+            <Link
+              key={cat}
+              className="text-[#5c4738] no-underline hover:text-[#2a201c] transition"
+              href={getCategoryHref(cat)}
+            >
+              {formatCategoryLabel(cat)}
+            </Link>
+          ))}
           <Link className="text-[#5c4738] no-underline hover:text-[#2a201c] transition" href="/pages/about-us">
             About
           </Link>
           <Link className="text-[#5c4738] no-underline hover:text-[#2a201c] transition" href="/pages/sell-with-us">
             Sell With Us
-          </Link>
-          <Link className="text-[#5c4738] no-underline hover:text-[#2a201c] transition" href="/pages/join-marketplace">
-            Join Marketplace
           </Link>
           <Link className="text-[#5c4738] no-underline hover:text-[#2a201c] transition" href="/pages/affiliate">
             Affiliate
@@ -60,25 +90,21 @@ export default function Header() {
         <div className="border-t border-[#e2d8cb] bg-[#efe9e0] px-5 py-6 md:hidden flex flex-col gap-4 text-base tracking-wide">
           <Link
             className="text-[#5c4738] no-underline hover:text-[#2a201c] py-2"
-            href="/collections/all"
+            href="/brands"
             onClick={() => setMobileMenuOpen(false)}
           >
-            Shop
+            Shop by Brand
           </Link>
-          <Link
-            className="text-[#5c4738] no-underline hover:text-[#2a201c] py-2"
-            href="/collections/watches"
-            onClick={() => setMobileMenuOpen(false)}
-          >
-            Watches
-          </Link>
-          <Link
-            className="text-[#5c4738] no-underline hover:text-[#2a201c] py-2"
-            href="/collections/bags"
-            onClick={() => setMobileMenuOpen(false)}
-          >
-            Bags
-          </Link>
+          {categories.map((cat) => (
+            <Link
+              key={cat}
+              className="text-[#5c4738] no-underline hover:text-[#2a201c] py-2"
+              href={getCategoryHref(cat)}
+              onClick={() => setMobileMenuOpen(false)}
+            >
+              {formatCategoryLabel(cat)}
+            </Link>
+          ))}
           <Link
             className="text-[#5c4738] no-underline hover:text-[#2a201c] py-2"
             href="/pages/about-us"
@@ -92,13 +118,6 @@ export default function Header() {
             onClick={() => setMobileMenuOpen(false)}
           >
             Sell With Us
-          </Link>
-          <Link
-            className="text-[#5c4738] no-underline hover:text-[#2a201c] py-2"
-            href="/pages/join-marketplace"
-            onClick={() => setMobileMenuOpen(false)}
-          >
-            Join Marketplace
           </Link>
           <Link
             className="text-[#5c4738] no-underline hover:text-[#2a201c] py-2"

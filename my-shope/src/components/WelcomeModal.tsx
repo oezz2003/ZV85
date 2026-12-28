@@ -11,20 +11,15 @@ export default function WelcomeModal() {
   const [loading, setLoading] = useState(false);
 
   useEffect(() => {
-    // Check if user has already seen or closed popup
-    const seen = localStorage.getItem("zv85_welcome_seen");
-    if (!seen) {
-      // Trigger after 2 seconds
-      const timer = setTimeout(() => {
-        setIsOpen(true);
-      }, 2000);
-      return () => clearTimeout(timer);
-    }
+    // Always display welcome popup to visitors on entry
+    const timer = setTimeout(() => {
+      setIsOpen(true);
+    }, 2000);
+    return () => clearTimeout(timer);
   }, []);
 
   const closeModal = () => {
     setIsOpen(false);
-    localStorage.setItem("zv85_welcome_seen", "true");
   };
 
   const toggleInterest = (item: string) => {
@@ -91,7 +86,7 @@ export default function WelcomeModal() {
             <div className="space-y-2 text-center">
               <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#c5eef2] border border-[#9edae1] text-[10px] font-bold uppercase tracking-widest text-[#2a201c]">
                 <Sparkles className="size-3" />
-                <span>Cairo Boutique VIP Club</span>
+                <span>ZV85 VIP Club</span>
               </div>
               <h2 className="font-display text-2xl md:text-3xl font-bold text-[#2a201c]">
                 Curated Just for You

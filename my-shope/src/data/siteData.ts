@@ -1,16 +1,26 @@
 export const WHATSAPP_URL =
   process.env.NEXT_PUBLIC_WHATSAPP_URL || "https://wa.me/message/DZFFTCIJVWOQK1";
 
+export interface ProductVariant {
+  id: string;
+  type: "SIZE" | "COLOR";
+  label: string;
+  colorHex?: string;
+  price?: string;
+  images?: string[];
+}
+
 export interface Product {
   id: string;
   name: string;
-  category: "WATCHES" | "BAGS";
+  category: "WATCHES" | "BAGS" | "JEWELRY" | "ACCESSORIES";
   price: string;
   href: string;
   image: string;
   images?: string[];
   brand: string;
   description?: string;
+  variants?: ProductVariant[];
 }
 
 export const PRODUCTS: Product[] = [
@@ -28,7 +38,7 @@ export const PRODUCTS: Product[] = [
     id: "grande-classique-l45230972",
     name: "Longines La Grande Classique Diamond L45230972 29MM",
     category: "WATCHES",
-    price: "Contact us",
+    price: "Price on Request",
     href: "/products/grande-classique-l45230972",
     image: "https://assets-2-prod.whop.com/public/uploads/2026-09-30/5f244236-1cfe-488a-810f-ec2871e2ab3e/image.webp",
     brand: "Longines",
@@ -37,7 +47,7 @@ export const PRODUCTS: Product[] = [
     id: "dolcevita-l55124502",
     name: "Longines Dolcevita Quartz L55124502 37MM Black Dial",
     category: "WATCHES",
-    price: "Contact us",
+    price: "Price on Request",
     href: "/products/dolcevita-l55124502",
     image: "https://assets-2-prod.whop.com/public/uploads/2026-09-30/cd810d77-2af1-4fa4-beb8-652305b4c374/image.webp",
     brand: "Longines",
@@ -46,7 +56,7 @@ export const PRODUCTS: Product[] = [
     id: "dolcevita-l57674736",
     name: "Longines Dolcevita Quartz L57674736 28.2x47MM Stainless Steel",
     category: "WATCHES",
-    price: "Contact us",
+    price: "Price on Request",
     href: "/products/dolcevita-l57674736",
     image: "https://assets-2-prod.whop.com/public/uploads/2026-09-30/c7e82ac1-0957-45f4-a25c-bc382329293e/image.webp",
     brand: "Longines",
@@ -55,7 +65,7 @@ export const PRODUCTS: Product[] = [
     id: "dolcevita-l55124912",
     name: "Longines Dolcevita Quartz L55124912 23.3x37MM Red Dial",
     category: "WATCHES",
-    price: "Contact us",
+    price: "Price on Request",
     href: "/products/dolcevita-l55124912",
     image: "https://assets-2-prod.whop.com/public/uploads/2026-09-30/c23184af-eb7c-4d61-a6d9-2f970684c865/image.webp",
     brand: "Longines",
@@ -64,7 +74,7 @@ export const PRODUCTS: Product[] = [
     id: "dolcevita-l57674733",
     name: "Longines Dolcevita Quartz L57674733 20.8x32MM Stainless Steel",
     category: "WATCHES",
-    price: "Contact us",
+    price: "Price on Request",
     href: "/products/dolcevita-l57674733",
     image: "https://assets-2-prod.whop.com/public/uploads/2026-09-30/60990198-a4ab-4d96-a98c-5a01979507ed/image.webp",
     brand: "Longines",
@@ -73,7 +83,7 @@ export const PRODUCTS: Product[] = [
     id: "dolcevita-l57674730",
     name: "Longines Dolcevita Quartz L57674730 20.8x32MM Stainless Steel",
     category: "WATCHES",
-    price: "Contact us",
+    price: "Price on Request",
     href: "/products/dolcevita-l57674730",
     image: "https://assets-2-prod.whop.com/public/uploads/2026-09-30/f921ee95-2f7c-42a3-a950-8275a59d44cf/image.webp",
     brand: "Longines",
@@ -82,7 +92,7 @@ export const PRODUCTS: Product[] = [
     id: "disco-onyx",
     name: "Furlan Marri Disco Onyx Diamonds Limited Production",
     category: "WATCHES",
-    price: "Contact us",
+    price: "Price on Request",
     href: "/products/disco-onyx",
     image: "https://assets-2-prod.whop.com/public/uploads/2026-09-30/b6647ed0-65dd-4c07-905a-4e5be33287f0/image.webp",
     brand: "Furlan Marri",

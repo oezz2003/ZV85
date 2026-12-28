@@ -30,7 +30,7 @@ import {
   Globe,
   Pencil
 } from "lucide-react";
-import { PRODUCTS, BRANDS as INITIAL_BRANDS, Product } from "@/data/siteData";
+import { PRODUCTS, BRANDS as INITIAL_BRANDS, Product, ProductVariant } from "@/data/siteData";
 
 export default function AdminDashboard() {
   // Authentication states
@@ -63,6 +63,8 @@ export default function AdminDashboard() {
   const [newDescription, setNewDescription] = useState("");
   const [newImg, setNewImg] = useState("");
   const [newImages, setNewImages] = useState<string[]>([]);
+  const [newVariants, setNewVariants] = useState<ProductVariant[]>([]);
+  const [variantUploadingId, setVariantUploadingId] = useState<string | null>(null);
   const [uploading, setUploading] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
@@ -106,6 +108,13 @@ export default function AdminDashboard() {
       .then((res) => res.json())
       .then((data) => {
         if (Array.isArray(data)) setBrands(data);
+      })
+      .catch(console.error);
+
+    fetch("/api/categories")
+      .then((res) => res.json())
+      .then((data) => {
+        if (Array.isArray(data) && data.length > 0) setCategories(data);
       })
       .catch(console.error);
 
@@ -235,6 +244,7 @@ export default function AdminDashboard() {
     setNewDescription("");
     setNewImg("");
     setNewImages([]);
+    setNewVariants([]);
     setShowAddModal(true);
   };
 
@@ -253,7 +263,63 @@ export default function AdminDashboard() {
         ? [product.image]
         : []
     );
+    setNewVariants(product.variants ? [...product.variants] : []);
     setShowAddModal(true);
+  };
+
+  const handleAddVariant = (type: "SIZE" | "COLOR") => {
+    const newVar: ProductVariant = {
+      id: `var_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+      type,
+      label: "",
+      colorHex: type === "COLOR" ? "#2a201c" : undefined,
+      price: "",
+      images: [],
+    };
+    setNewVariants((prev) => [...prev, newVar]);
+  };
+
+  const handleUpdateVariant = (id: string, patch: Partial<ProductVariant>) => {
+    setNewVariants((prev) => prev.map((v) => (v.id === id ? { ...v, ...patch } : v)));
+  };
+
+  const handleRemoveVariant = (id: string) => {
+    setNewVariants((prev) => prev.filter((v) => v.id !== id));
+  };
+
+  const handleVariantImageUpload = async (
+    variantId: string,
+    e: React.ChangeEvent<HTMLInputElement>
+  ) => {
+    const files = e.target.files;
+    if (!files || files.length === 0) return;
+
+    setVariantUploadingId(variantId);
+    try {
+      const uploadedUrls: string[] = [];
+      for (const file of Array.from(files)) {
+        const formData = new FormData();
+        formData.append("file", file);
+        const res = await fetch("/api/upload", { method: "POST", body: formData });
+        const data = await res.json();
+        if (data.url) uploadedUrls.push(data.url);
+      }
+      if (uploadedUrls.length > 0) {
+        setNewVariants((prev) =>
+          prev.map((v) =>
+            v.id === variantId
+              ? { ...v, images: [...(v.images || []), ...uploadedUrls] }
+              : v
+          )
+        );
+      }
+    } catch (err) {
+      console.error(err);
+      alert("Error uploading variant image");
+    } finally {
+      e.target.value = "";
+      setVariantUploadingId(null);
+    }
   };
 
   const handleAddImageUrl = () => {
@@ -282,6 +348,7 @@ export default function AdminDashboard() {
           image: newImages[0] || newImg.trim() || undefined,
           images: newImages.length > 0 ? newImages : newImg.trim() ? [newImg.trim()] : [],
           description: newDescription,
+          variants: newVariants,
         }),
       });
 
@@ -302,6 +369,7 @@ export default function AdminDashboard() {
       setNewDescription("");
       setNewImg("");
       setNewImages([]);
+      setNewVariants([]);
     } catch (err) {
       console.error(err);
       alert("Error saving product");
@@ -391,18 +459,45 @@ export default function AdminDashboard() {
     }
   };
 
-  const handleAddCategory = (e: React.FormEvent) => {
+  const handleAddCategory = async (e: React.FormEvent) => {
     e.preventDefault();
     const formatted = newCatName.trim().toUpperCase();
-    if (formatted && !categories.includes(formatted)) {
-      setCategories([...categories, formatted]);
-      setNewCatName("");
+    if (!formatted || categories.includes(formatted)) return;
+
+    try {
+      const res = await fetch("/api/categories", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ name: formatted }),
+      });
+      const data = await res.json();
+      if (res.ok && data.success && Array.isArray(data.categories)) {
+        setCategories(data.categories);
+        setNewCatName("");
+      } else {
+        alert(data.error || "Failed to add category");
+      }
+    } catch (err) {
+      console.error(err);
+      alert("Error adding category");
     }
   };
 
-  const handleDeleteCategory = (cat: string) => {
-    if (confirm(`Delete category "${cat}"?`)) {
-      setCategories(categories.filter((c) => c !== cat));
+  const handleDeleteCategory = async (cat: string) => {
+    if (!confirm(`Delete category "${cat}"?`)) return;
+    try {
+      const res = await fetch(`/api/categories?name=${encodeURIComponent(cat)}`, {
+        method: "DELETE",
+      });
+      const data = await res.json();
+      if (res.ok && data.success && Array.isArray(data.categories)) {
+        setCategories(data.categories);
+      } else {
+        alert(data.error || "Failed to delete category");
+      }
+    } catch (err) {
+      console.error(err);
+      alert("Error deleting category");
     }
   };
 
@@ -1314,17 +1409,17 @@ export default function AdminDashboard() {
                   <input
                     type="text"
                     required
-                    placeholder="e.g. 95000, EGP 95,000 or Contact us"
+                    placeholder="e.g. 95000, EGP 95,000 or Price on Request"
                     value={newPrice}
                     onChange={(e) => setNewPrice(e.target.value)}
                     className="flex-1 bg-[#efe9e0] border border-[#e2d8cb] rounded-xl px-4 py-2 text-sm text-[#2a201c] focus:outline-none focus:border-[#9edae1]"
                   />
                   <button
                     type="button"
-                    onClick={() => setNewPrice("Contact us")}
+                    onClick={() => setNewPrice("Price on Request")}
                     className="px-3 py-2 rounded-xl bg-[#efe9e0] border border-[#e2d8cb] text-xs font-semibold text-[#5c4738] hover:text-[#2a201c] hover:border-[#9edae1] transition cursor-pointer shrink-0"
                   >
-                    Contact us
+                    Price on Request
                   </button>
                 </div>
               </div>
@@ -1427,6 +1522,132 @@ export default function AdminDashboard() {
                             ✕
                           </button>
                         </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+
+              {/* Optional Variants (Sizes / Colors with custom prices & matching photos) */}
+              <div className="space-y-3 pt-4 border-t border-[#e2d8cb]">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <label className="block text-xs uppercase text-[#5c4738] font-bold">
+                    Optional Variants ({newVariants.length})
+                  </label>
+                  <div className="flex gap-2">
+                    <button
+                      type="button"
+                      onClick={() => handleAddVariant("SIZE")}
+                      className="px-3 py-1 rounded-lg bg-[#efe9e0] border border-[#e2d8cb] text-xs font-semibold text-[#2a201c] hover:border-[#2a201c] transition cursor-pointer"
+                    >
+                      + Size Variant
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => handleAddVariant("COLOR")}
+                      className="px-3 py-1 rounded-lg bg-[#c5eef2] border border-[#9edae1] text-xs font-semibold text-[#2a201c] hover:bg-[#b2e5ea] transition cursor-pointer"
+                    >
+                      + Color Variant
+                    </button>
+                  </div>
+                </div>
+
+                {newVariants.length > 0 && (
+                  <div className="space-y-3">
+                    {newVariants.map((variant) => (
+                      <div
+                        key={variant.id}
+                        className="p-3 rounded-xl bg-[#efe9e0]/70 border border-[#e2d8cb] space-y-2.5"
+                      >
+                        <div className="flex items-center justify-between">
+                          <span className="text-[10px] uppercase tracking-wider font-bold text-[#5c4738] bg-white px-2 py-0.5 rounded border border-[#e2d8cb]">
+                            {variant.type}
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() => handleRemoveVariant(variant.id)}
+                            className="text-xs font-bold text-red-600 hover:text-red-800 cursor-pointer"
+                          >
+                            Remove
+                          </button>
+                        </div>
+
+                        <div className="grid grid-cols-2 gap-2">
+                          <input
+                            type="text"
+                            placeholder={variant.type === "COLOR" ? "Color name (e.g. Navy)" : "Size (e.g. 36mm, M)"}
+                            value={variant.label}
+                            onChange={(e) =>
+                              handleUpdateVariant(variant.id, { label: e.target.value })
+                            }
+                            className="bg-white border border-[#e2d8cb] rounded-lg px-3 py-1.5 text-xs text-[#2a201c] focus:outline-none focus:border-[#9edae1]"
+                          />
+                          <input
+                            type="text"
+                            placeholder="Price override (optional)"
+                            value={variant.price || ""}
+                            onChange={(e) =>
+                              handleUpdateVariant(variant.id, { price: e.target.value })
+                            }
+                            className="bg-white border border-[#e2d8cb] rounded-lg px-3 py-1.5 text-xs text-[#2a201c] focus:outline-none focus:border-[#9edae1]"
+                          />
+                        </div>
+
+                        {variant.type === "COLOR" && (
+                          <div className="space-y-2">
+                            <div className="flex items-center gap-3">
+                              <label className="text-[11px] font-semibold text-[#5c4738]">
+                                Swatch:
+                              </label>
+                              <input
+                                type="color"
+                                value={variant.colorHex || "#2a201c"}
+                                onChange={(e) =>
+                                  handleUpdateVariant(variant.id, { colorHex: e.target.value })
+                                }
+                                className="h-7 w-10 rounded border border-[#e2d8cb] cursor-pointer bg-white"
+                              />
+                              <label className="ml-auto px-3 py-1 rounded-lg bg-[#c5eef2] border border-[#9edae1] text-[11px] font-bold text-[#2a201c] cursor-pointer hover:bg-[#b2e5ea] transition">
+                                {variantUploadingId === variant.id ? "Uploading..." : "Upload Color Photos"}
+                                <input
+                                  type="file"
+                                  accept="image/*"
+                                  multiple
+                                  className="hidden"
+                                  onChange={(e) => handleVariantImageUpload(variant.id, e)}
+                                />
+                              </label>
+                            </div>
+
+                            {variant.images && variant.images.length > 0 && (
+                              <div className="flex flex-wrap gap-2">
+                                {variant.images.map((vImg, idx) => (
+                                  <div
+                                    key={`${vImg}-${idx}`}
+                                    className="relative p-1 rounded-lg bg-white border border-[#e2d8cb]"
+                                  >
+                                    <img
+                                      src={vImg}
+                                      alt={`${variant.label} ${idx + 1}`}
+                                      className="size-11 object-contain rounded"
+                                    />
+                                    <button
+                                      type="button"
+                                      onClick={() =>
+                                        handleUpdateVariant(variant.id, {
+                                          images: (variant.images || []).filter((_, i) => i !== idx),
+                                        })
+                                      }
+                                      className="absolute -top-1.5 -right-1.5 size-4 rounded-full bg-red-600 text-white text-[9px] font-bold flex items-center justify-center cursor-pointer"
+                                    >
+                                      ✕
+                                    </button>
+                                  </div>
+                                ))}
+                              </div>
+                            )}
+                          </div>
+                        )}
                       </div>
                     ))}
                   </div>

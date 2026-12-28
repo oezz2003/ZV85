@@ -8,11 +8,20 @@ import Footer from "@/components/Footer";
 import ProductCard from "@/components/ProductCard";
 import { PRODUCTS, BRANDS, FAQS, Product, Brand } from "@/data/siteData";
 
+function brandToSlug(name: string): string {
+  return name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+}
+
 export default function Home() {
   const [products, setProducts] = useState<Product[]>(PRODUCTS);
   const [brands, setBrands] = useState<Brand[]>(BRANDS);
+  const [heroIndex, setHeroIndex] = useState(0);
+  const [isHeroPaused, setIsHeroPaused] = useState(false);
   const newArrivalsRef = useRef<HTMLDivElement>(null);
+  const watchesRef = useRef<HTMLDivElement>(null);
   const bagsRef = useRef<HTMLDivElement>(null);
+  const jewelryRef = useRef<HTMLDivElement>(null);
+  const accessoriesRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     fetch("/api/products", { cache: "no-store" })
@@ -34,9 +43,45 @@ export default function Home() {
       .catch(console.error);
   }, []);
 
-  const newArrivals = products.slice(0, 4);
+  // Build Hero slides by cycling through categories in order:
+  // Watch -> Bag -> Accessory -> Jewelry -> next Watch -> next Bag -> ...
+  const heroProducts = (() => {
+    const order = ["WATCHES", "BAGS", "ACCESSORIES", "JEWELRY"];
+    const extraCats = Array.from(
+      new Set(products.map((p) => p.category.toUpperCase()).filter((c) => !order.includes(c)))
+    );
+    const fullOrder = [...order, ...extraCats];
+    const buckets = fullOrder
+      .map((cat) => products.filter((p) => p.category.toUpperCase() === cat))
+      .filter((list) => list.length > 0);
+
+    const interleaved: Product[] = [];
+    const maxLen = buckets.reduce((max, b) => Math.max(max, b.length), 0);
+    for (let i = 0; i < maxLen; i++) {
+      for (const bucket of buckets) {
+        if (bucket[i]) {
+          interleaved.push(bucket[i]);
+        }
+      }
+    }
+    return interleaved.length > 0 ? interleaved : products;
+  })();
+  const activeHeroIdx = heroIndex % Math.max(heroProducts.length, 1);
+  const activeHero = heroProducts[activeHeroIdx] || products[0];
+
+  useEffect(() => {
+    if (heroProducts.length <= 1 || isHeroPaused) return;
+    const interval = setInterval(() => {
+      setHeroIndex((prev) => (prev + 1) % heroProducts.length);
+    }, 4800);
+    return () => clearInterval(interval);
+  }, [heroProducts.length, isHeroPaused]);
+
+  const newArrivals = products.slice(0, 6);
   const watches = products.filter((p) => p.category === "WATCHES");
   const bags = products.filter((p) => p.category === "BAGS");
+  const jewelry = products.filter((p) => p.category === "JEWELRY");
+  const accessories = products.filter((p) => p.category === "ACCESSORIES");
 
   const scrollLeft = (ref: React.RefObject<HTMLDivElement | null>) => {
     if (ref.current) {
@@ -55,17 +100,20 @@ export default function Home() {
       <Header />
 
       <main className="bg-[#f6f2ec]">
-        {/* 1. Hero Section */}
-        <section className="mx-auto grid max-w-6xl items-center gap-12 px-5 pt-10 pb-20 md:grid-cols-2 md:px-6 md:pt-16 md:pb-28 bg-[#f6f2ec]">
-          <div className="hero-copy">
+        {/* 1. Hero Section with Silky Cross-Fade Product Showcase */}
+        <section
+          data-hero-section
+          className="mx-auto grid max-w-6xl items-center gap-12 px-5 pt-10 pb-20 md:grid-cols-2 md:px-6 md:pt-16 md:pb-28 bg-[#f6f2ec]"
+        >
+          <div className="hero-copy hero-stagger">
             <p className="text-sm font-semibold tracking-[0.22em] text-muted uppercase">
-              Cairo boutique
+              Curated online luxury
             </p>
             <h1 className="mt-4 font-display text-5xl leading-[1.05] font-semibold tracking-tight text-balance md:text-7xl">
               Your dream piece, sourced.
             </h1>
             <p className="mt-6 max-w-md text-lg leading-relaxed text-pretty text-muted">
-              We buy, sell, and source watches, bags, and jewelry. 100% original pieces only.
+              We buy, sell, and source watches, bags, accessories, and jewelry. 100% original pieces only.
             </p>
             <div className="mt-9 flex flex-wrap items-center gap-x-6 gap-y-4">
               <Link
@@ -75,28 +123,105 @@ export default function Home() {
                 Shop the collection
                 <ArrowRight className="size-4" />
               </Link>
-              <Link
-                className="font-semibold underline decoration-line underline-offset-4 hover:decoration-ink"
-                href="/products/grande-classique-l45230976"
-              >
-                See Longines La Grande Classique Diamond L45230976 29MM
-              </Link>
+              {activeHero && (
+                <Link
+                  className="font-semibold underline decoration-line underline-offset-4 hover:decoration-ink line-clamp-1 transition-opacity duration-500"
+                  href={activeHero.href}
+                >
+                  View {activeHero.name}
+                </Link>
+              )}
             </div>
           </div>
 
-          <div className="hero-visual">
-            <Link
-              className="relative block no-underline group"
-              href="/products/grande-classique-l45230976"
-            >
-              <div className="relative aspect-4/5 w-full overflow-hidden rounded-card bg-card border border-line p-6 flex items-center justify-center">
-                <img
-                  src="https://assets-2-prod.whop.com/public/uploads/2026-09-30/550a34b9-9dba-4701-b56b-5eeaa1a907bf/image.webp"
-                  alt="Longines La Grande Classique Diamond L45230976 29MM"
-                  className="max-h-full max-w-full object-contain transition duration-700 group-hover:scale-105"
-                />
+          <div
+            className="hero-visual hero-visual-enter space-y-4"
+            onMouseEnter={() => setIsHeroPaused(true)}
+            onMouseLeave={() => setIsHeroPaused(false)}
+          >
+            <div className="relative aspect-4/5 w-full overflow-hidden rounded-card bg-card border border-line shadow-lg">
+              {heroProducts.map((item, idx) => {
+                const isActive = idx === activeHeroIdx;
+                return (
+                  <Link
+                    key={item.id}
+                    href={item.href}
+                    aria-hidden={!isActive}
+                    tabIndex={isActive ? 0 : -1}
+                    className={`hero-slide absolute inset-0 flex flex-col items-center justify-center p-6 no-underline group ${
+                      isActive ? "hero-slide-active" : "hero-slide-inactive"
+                    }`}
+                  >
+                    <img
+                      src={item.image}
+                      alt={item.name}
+                      className="max-h-[82%] max-w-full object-contain transition-transform duration-700 ease-out group-hover:scale-105"
+                    />
+                    <div className="hero-caption absolute bottom-0 inset-x-0 bg-gradient-to-t from-[#2a201c]/90 via-[#2a201c]/55 to-transparent p-5 text-[#f6f2ec]">
+                      <p className="text-[11px] uppercase tracking-[0.2em] text-[#c5eef2] font-semibold">
+                        {item.category} • {item.brand} • {item.price}
+                      </p>
+                      <p className="mt-1 font-display text-lg sm:text-xl font-semibold leading-snug line-clamp-2">
+                        {item.name}
+                      </p>
+                    </div>
+                  </Link>
+                );
+              })}
+            </div>
+
+            {heroProducts.length > 1 && (
+              <div className="flex items-center justify-between gap-4">
+                <div className="flex items-center gap-2 overflow-hidden">
+                  {heroProducts.map((item, idx) => {
+                    const isActive = idx === activeHeroIdx;
+                    return (
+                      <button
+                        key={item.id}
+                        type="button"
+                        onClick={() => setHeroIndex(idx)}
+                        aria-label={`Show ${item.name}`}
+                        className={`relative h-2 overflow-hidden rounded-full transition-all duration-500 cursor-pointer ${
+                          isActive
+                            ? "w-9 bg-[#d7ccc0]"
+                            : "w-2 bg-[#c9bdb0] hover:bg-[#8c7361]"
+                        }`}
+                      >
+                        {isActive && !isHeroPaused && (
+                          <span
+                            key={`${activeHeroIdx}-${isHeroPaused}`}
+                            className="hero-progress-bar absolute inset-0 rounded-full bg-[#2a201c]"
+                          />
+                        )}
+                        {isActive && isHeroPaused && (
+                          <span className="absolute inset-0 rounded-full bg-[#2a201c]" />
+                        )}
+                      </button>
+                    );
+                  })}
+                </div>
+                <div className="flex items-center gap-2 shrink-0">
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setHeroIndex((prev) => (prev - 1 + heroProducts.length) % heroProducts.length)
+                    }
+                    className="inline-flex size-9 items-center justify-center rounded-card border border-line bg-paper text-ink transition hover:bg-card cursor-pointer"
+                    aria-label="Previous featured piece"
+                  >
+                    <ChevronLeft className="size-4" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setHeroIndex((prev) => (prev + 1) % heroProducts.length)}
+                    className="inline-flex size-9 items-center justify-center rounded-card border border-line bg-paper text-ink transition hover:bg-card cursor-pointer"
+                    aria-label="Next featured piece"
+                  >
+                    <ChevronRight className="size-4" />
+                  </button>
+                </div>
               </div>
-            </Link>
+            )}
           </div>
         </section>
 
@@ -204,7 +329,7 @@ export default function Home() {
               <p className="mt-6 max-w-md text-lg leading-relaxed text-paper/80">
                 A modern Disco Volante in Black Onyx stone dial with Baguette cut diamonds &amp; a 38mm case, powered by a manually wound Peseux 7001 movement. All the bridges on this movement have been redesigned and entirely finished by hand in Geneva. One leather strap and one steel mesh bracelet are included with the watch.
               </p>
-              <p className="mt-4 font-display text-3xl">Contact us</p>
+              <p className="mt-4 font-display text-3xl">Price on Request</p>
               <Link
                 className="mt-8 inline-flex min-h-12 items-center rounded-card bg-paper px-7 text-sm font-semibold tracking-wide text-ink uppercase no-underline transition duration-300 hover:opacity-90"
                 href="/products/disco-onyx"
@@ -215,7 +340,7 @@ export default function Home() {
           </div>
         </section>
 
-        {/* 5. Featured Watches Grid */}
+        {/* 5. Featured Watches Carousel */}
         <section className="mx-auto max-w-6xl px-5 py-20 md:px-6 md:py-28">
           <div className="flex items-end justify-between gap-6">
             <div>
@@ -226,55 +351,107 @@ export default function Home() {
                 Watches
               </h2>
             </div>
-            <Link
-              className="text-sm tracking-wide text-muted uppercase no-underline hover:text-ink font-semibold"
-              href="/collections/watches"
-            >
-              All watches
-            </Link>
+            <div className="flex items-center gap-4">
+              <div className="hidden justify-end gap-2 md:flex">
+                <button
+                  type="button"
+                  onClick={() => scrollLeft(watchesRef)}
+                  className="inline-flex size-11 items-center justify-center rounded-card border border-line bg-paper text-ink transition duration-300 hover:bg-card cursor-pointer"
+                  aria-label="Previous watches"
+                >
+                  <ChevronLeft className="size-5" />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => scrollRight(watchesRef)}
+                  className="inline-flex size-11 items-center justify-center rounded-card border border-line bg-paper text-ink transition duration-300 hover:bg-card cursor-pointer"
+                  aria-label="Next watches"
+                >
+                  <ChevronRight className="size-5" />
+                </button>
+              </div>
+              <Link
+                className="text-sm tracking-wide text-muted uppercase no-underline hover:text-ink font-semibold"
+                href="/collections/watches"
+              >
+                All watches
+              </Link>
+            </div>
           </div>
-          <div className="mt-12 grid gap-x-6 gap-y-10 sm:grid-cols-2 lg:grid-cols-4">
+          <div
+            ref={watchesRef}
+            className="carousel-track mt-12 flex gap-6 overflow-x-auto pt-1 pb-4 snap-x"
+          >
             {watches.map((watch) => (
-              <ProductCard key={watch.id} product={watch} />
+              <div
+                key={watch.id}
+                className="w-[78%] shrink-0 snap-start sm:w-[46%] lg:w-[31%]"
+              >
+                <ProductCard product={watch} />
+              </div>
             ))}
           </div>
         </section>
 
-        {/* 6. Shop By Brand Section */}
-        <div className="border-t border-line">
-          <section className="mx-auto max-w-6xl px-5 py-20 md:px-6 md:py-28">
-            <h2 className="font-display text-4xl font-semibold tracking-tight md:text-5xl">
-              Shop by brand
-            </h2>
-            <div className="mt-12 grid gap-8 sm:grid-cols-2 lg:grid-cols-4">
-              {brands.map((brand) => {
-                const countNum = products.filter(
-                  (p) => p.brand.toLowerCase() === brand.name.toLowerCase()
-                ).length;
-                const countLabel =
-                  countNum > 0
-                    ? `${countNum} ${countNum === 1 ? "piece" : "pieces"} in now`
-                    : brand.count;
-                return (
-                  <Link
-                    key={brand.name}
-                    className="product-card group block text-ink no-underline"
-                    href={brand.href}
-                  >
-                    <div className="product-card-media aspect-[4/3] overflow-hidden rounded-card bg-card p-4 flex items-center justify-center">
-                      <img
-                        src={brand.image}
-                        alt={brand.name}
-                        loading="lazy"
-                        className="size-full object-contain transition duration-500 group-hover:scale-[1.04]"
-                      />
-                    </div>
-                    <p className="mt-4 font-display text-2xl">{brand.name}</p>
-                    <p className="mt-1 text-sm text-muted">{countLabel}</p>
-                  </Link>
-                );
-              })}
+        {/* 6. Shop By Brand — Infinite Marquee Showcase */}
+        <div className="border-t border-line overflow-hidden">
+          <section className="py-20 md:py-28">
+            <div className="mx-auto max-w-6xl px-5 md:px-6 flex items-end justify-between gap-6">
+              <div>
+                <p className="text-sm tracking-[0.22em] text-muted uppercase font-semibold">
+                  Curated maisons
+                </p>
+                <h2 className="mt-3 font-display text-4xl font-semibold tracking-tight md:text-5xl">
+                  Shop by brand
+                </h2>
+              </div>
+              <Link
+                className="text-sm tracking-wide text-muted uppercase no-underline hover:text-ink font-semibold shrink-0"
+                href="/brands"
+              >
+                View all brands
+              </Link>
             </div>
+
+            {brands.length > 0 && (
+              <div className="brand-marquee-wrapper relative mt-12 overflow-hidden">
+                {/* Soft gradient edge fades */}
+                <div className="pointer-events-none absolute inset-y-0 left-0 z-10 w-16 md:w-28 bg-gradient-to-r from-[#f6f2ec] to-transparent" />
+                <div className="pointer-events-none absolute inset-y-0 right-0 z-10 w-16 md:w-28 bg-gradient-to-l from-[#f6f2ec] to-transparent" />
+
+                <div className="brand-marquee-track gap-6 px-3">
+                  {[...brands, ...brands, ...brands, ...brands].map((brand, idx) => {
+                    const countNum = products.filter(
+                      (p) => p.brand.toLowerCase() === brand.name.toLowerCase()
+                    ).length;
+                    const countLabel =
+                      countNum > 0
+                        ? `${countNum} ${countNum === 1 ? "piece" : "pieces"}`
+                        : brand.count;
+                    return (
+                      <Link
+                        key={`${brand.name}-${idx}`}
+                        className="group w-60 sm:w-68 shrink-0 rounded-2xl bg-[#fdfbf7] border border-line p-5 text-center text-ink no-underline shadow-sm transition duration-400 hover:-translate-y-1 hover:border-ink"
+                        href={`/brands/${brandToSlug(brand.name)}`}
+                      >
+                        <div className="aspect-[4/3] w-full overflow-hidden rounded-xl bg-card p-4 flex items-center justify-center">
+                          <img
+                            src={brand.image}
+                            alt={brand.name}
+                            loading="lazy"
+                            className="max-h-full max-w-full object-contain transition duration-500 group-hover:scale-105"
+                          />
+                        </div>
+                        <p className="mt-4 font-display text-xl font-semibold">{brand.name}</p>
+                        <p className="mt-1 text-xs text-muted uppercase tracking-wider">
+                          {countLabel}
+                        </p>
+                      </Link>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
           </section>
         </div>
 
@@ -328,6 +505,152 @@ export default function Home() {
                 </div>
               ))}
             </div>
+          </section>
+        </div>
+
+        {/* 7b. Jewelry Carousel */}
+        <div className="border-t border-line">
+          <section className="mx-auto max-w-6xl px-5 py-20 md:px-6 md:py-28">
+            <div className="flex items-end justify-between gap-6">
+              <div>
+                <p className="text-sm tracking-[0.22em] text-muted uppercase font-semibold">
+                  Fine collection
+                </p>
+                <h2 className="mt-3 font-display text-4xl font-semibold tracking-tight md:text-5xl">
+                  Jewelry
+                </h2>
+              </div>
+              <div className="flex items-center gap-4">
+                {jewelry.length > 0 && (
+                  <div className="hidden justify-end gap-2 md:flex">
+                    <button
+                      type="button"
+                      onClick={() => scrollLeft(jewelryRef)}
+                      className="inline-flex size-11 items-center justify-center rounded-card border border-line bg-paper text-ink transition duration-300 hover:bg-card cursor-pointer"
+                      aria-label="Previous jewelry"
+                    >
+                      <ChevronLeft className="size-5" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => scrollRight(jewelryRef)}
+                      className="inline-flex size-11 items-center justify-center rounded-card border border-line bg-paper text-ink transition duration-300 hover:bg-card cursor-pointer"
+                      aria-label="Next jewelry"
+                    >
+                      <ChevronRight className="size-5" />
+                    </button>
+                  </div>
+                )}
+                <Link
+                  className="text-sm tracking-wide text-muted uppercase no-underline hover:text-ink font-semibold"
+                  href="/collections/jewelry"
+                >
+                  All jewelry
+                </Link>
+              </div>
+            </div>
+
+            {jewelry.length > 0 ? (
+              <div
+                ref={jewelryRef}
+                className="carousel-track mt-12 flex gap-6 overflow-x-auto pt-1 pb-4 snap-x"
+              >
+                {jewelry.map((item) => (
+                  <div
+                    key={item.id}
+                    className="w-[78%] shrink-0 snap-start sm:w-[46%] lg:w-[31%]"
+                  >
+                    <ProductCard product={item} />
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <div className="mt-10 rounded-card border border-line bg-paper/70 p-8 text-center">
+                <p className="font-display text-2xl font-semibold">Curated on request</p>
+                <p className="mt-2 text-sm text-muted max-w-md mx-auto">
+                  Fine jewelry drops are sourced individually. Browse the collection or message us to source your piece.
+                </p>
+                <Link
+                  href="/collections/jewelry"
+                  className="mt-5 inline-flex min-h-11 items-center rounded-card bg-ink px-6 text-xs font-semibold tracking-wide text-paper uppercase no-underline hover:opacity-90 transition"
+                >
+                  Explore Jewelry
+                </Link>
+              </div>
+            )}
+          </section>
+        </div>
+
+        {/* 7c. Accessories Carousel */}
+        <div className="border-t border-line">
+          <section className="mx-auto max-w-6xl px-5 py-20 md:px-6 md:py-28">
+            <div className="flex items-end justify-between gap-6">
+              <div>
+                <p className="text-sm tracking-[0.22em] text-muted uppercase font-semibold">
+                  Finishing pieces
+                </p>
+                <h2 className="mt-3 font-display text-4xl font-semibold tracking-tight md:text-5xl">
+                  Accessories
+                </h2>
+              </div>
+              <div className="flex items-center gap-4">
+                {accessories.length > 0 && (
+                  <div className="hidden justify-end gap-2 md:flex">
+                    <button
+                      type="button"
+                      onClick={() => scrollLeft(accessoriesRef)}
+                      className="inline-flex size-11 items-center justify-center rounded-card border border-line bg-paper text-ink transition duration-300 hover:bg-card cursor-pointer"
+                      aria-label="Previous accessories"
+                    >
+                      <ChevronLeft className="size-5" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => scrollRight(accessoriesRef)}
+                      className="inline-flex size-11 items-center justify-center rounded-card border border-line bg-paper text-ink transition duration-300 hover:bg-card cursor-pointer"
+                      aria-label="Next accessories"
+                    >
+                      <ChevronRight className="size-5" />
+                    </button>
+                  </div>
+                )}
+                <Link
+                  className="text-sm tracking-wide text-muted uppercase no-underline hover:text-ink font-semibold"
+                  href="/collections/accessories"
+                >
+                  All accessories
+                </Link>
+              </div>
+            </div>
+
+            {accessories.length > 0 ? (
+              <div
+                ref={accessoriesRef}
+                className="carousel-track mt-12 flex gap-6 overflow-x-auto pt-1 pb-4 snap-x"
+              >
+                {accessories.map((item) => (
+                  <div
+                    key={item.id}
+                    className="w-[78%] shrink-0 snap-start sm:w-[46%] lg:w-[31%]"
+                  >
+                    <ProductCard product={item} />
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <div className="mt-10 rounded-card border border-line bg-paper/70 p-8 text-center">
+                <p className="font-display text-2xl font-semibold">Curated on request</p>
+                <p className="mt-2 text-sm text-muted max-w-md mx-auto">
+                  Luxury eyewear, wallets, and designer accents are sourced on request.
+                </p>
+                <Link
+                  href="/collections/accessories"
+                  className="mt-5 inline-flex min-h-11 items-center rounded-card bg-ink px-6 text-xs font-semibold tracking-wide text-paper uppercase no-underline hover:opacity-90 transition"
+                >
+                  Explore Accessories
+                </Link>
+              </div>
+            )}
           </section>
         </div>
 

@@ -1,7 +1,32 @@
 import { NextRequest, NextResponse } from "next/server";
 import { revalidatePath } from "next/cache";
 import { getProducts, saveProducts, formatProductPrice } from "@/lib/productsStore";
-import { Product } from "@/data/siteData";
+import { Product, ProductVariant } from "@/data/siteData";
+
+function normalizeVariants(raw: unknown): ProductVariant[] | undefined {
+  if (!Array.isArray(raw)) return undefined;
+  const cleaned: ProductVariant[] = [];
+  for (const item of raw) {
+    if (!item || typeof item !== "object") continue;
+    const v = item as Record<string, unknown>;
+    const label = String(v.label || "").trim();
+    if (!label) continue;
+    const type: "SIZE" | "COLOR" = v.type === "COLOR" ? "COLOR" : "SIZE";
+    const priceRaw = String(v.price || "").trim();
+    const images = Array.isArray(v.images)
+      ? v.images.map((u) => String(u || "").trim()).filter(Boolean)
+      : undefined;
+    cleaned.push({
+      id: String(v.id || `var_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`),
+      type,
+      label,
+      colorHex: type === "COLOR" && v.colorHex ? String(v.colorHex).trim() : undefined,
+      price: priceRaw ? formatProductPrice(priceRaw) : undefined,
+      images: images && images.length > 0 ? images : undefined,
+    });
+  }
+  return cleaned.length > 0 ? cleaned : undefined;
+}
 
 const AUTH_COOKIE = "zv85_admin_token";
 const TOKEN_VALUE = "authenticated_session_zv85";
@@ -33,7 +58,7 @@ export async function POST(req: NextRequest) {
 
   try {
     const body = await req.json();
-    const { name, brand, category, price, image, images, description } = body;
+    const { name, brand, category, price, image, images, description, variants } = body;
 
     if (!name || !String(name).trim()) {
       return NextResponse.json({ error: "Product name is required" }, { status: 400 });
@@ -63,11 +88,12 @@ export async function POST(req: NextRequest) {
       name: String(name).trim(),
       brand: String(brand || "Boutique Selection").trim(),
       category: (category || "WATCHES") as Product["category"],
-      price: formatProductPrice(String(price || "Contact us")),
+      price: formatProductPrice(String(price || "Price on Request")),
       href: `/products/${id}`,
       image: primaryImage,
       images: cleanImages.length > 0 ? cleanImages : [primaryImage],
       description: description ? String(description).trim() : undefined,
+      variants: normalizeVariants(variants),
     };
 
     const updated = [newProduct, ...products];
@@ -88,7 +114,7 @@ export async function PUT(req: NextRequest) {
 
   try {
     const body = await req.json();
-    const { id, name, brand, category, price, image, images, description } = body;
+    const { id, name, brand, category, price, image, images, description, variants } = body;
 
     if (!id) {
       return NextResponse.json({ error: "Product ID is required" }, { status: 400 });
@@ -121,6 +147,7 @@ export async function PUT(req: NextRequest) {
         description !== undefined
           ? String(description).trim() || undefined
           : existing.description,
+      variants: variants !== undefined ? normalizeVariants(variants) : existing.variants,
     };
 
     const updated = [...products];

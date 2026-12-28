@@ -7,8 +7,9 @@ const productsFilePath = path.join(dataDir, "products.json");
 
 export function formatProductPrice(raw: string): string {
   const trimmed = (raw || "").trim();
-  if (!trimmed || trimmed.toLowerCase() === "contact us") {
-    return "Contact us";
+  const lower = trimmed.toLowerCase();
+  if (!trimmed || lower === "contact us" || lower === "price on request") {
+    return "Price on Request";
   }
   if (/^egp\s+/i.test(trimmed)) {
     return `EGP ${trimmed.replace(/^egp\s+/i, "").trim()}`;
@@ -25,7 +26,11 @@ export async function getProducts(): Promise<Product[]> {
     const content = await readFile(productsFilePath, "utf-8");
     const parsed = JSON.parse(content);
     if (Array.isArray(parsed) && parsed.length > 0) {
-      return parsed;
+      return parsed.map((p: Product) =>
+        p.price && p.price.toLowerCase() === "contact us"
+          ? { ...p, price: "Price on Request" }
+          : p
+      );
     }
   } catch {
     // File does not exist yet; seed from initial PRODUCTS

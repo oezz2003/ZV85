@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import type { Metadata } from "next";
 import { Outfit, Cormorant_Garamond } from "next/font/google";
 import "./globals.css";
@@ -15,6 +16,7 @@ const cormorant = Cormorant_Garamond({
 });
 
 import WelcomeModal from "@/components/WelcomeModal";
+import ScrollRevealObserver from "@/components/ScrollRevealObserver";
 
 export const metadata: Metadata = {
   title: {
@@ -75,6 +77,9 @@ export default function RootLayout({
       className={`${outfit.variable} ${cormorant.variable} h-full antialiased`}
     >
       <body className="min-h-full flex flex-col bg-[#f6f2ec] text-[#2a201c]">
+        <Suspense fallback={null}>
+          <ScrollRevealObserver />
+        </Suspense>
         {children}
         <WelcomeModal />
       </body>
