@@ -31,6 +31,7 @@ html, body {
   color: #2a201c !important;
   font-family: var(--font-outfit), "Outfit", ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
   min-height: 100vh;
+  overflow-x: clip;
 }
 
 .font-display {
@@ -129,7 +130,6 @@ html, body {
 /* Stacked Cross-Fade Hero Slides */
 .hero-slide {
   transition: opacity 900ms var(--ease-luxury), transform 1100ms var(--ease-luxury);
-  will-change: opacity, transform;
 }
 .hero-slide-active {
   opacity: 1;
@@ -163,7 +163,6 @@ html, body {
   transition:
     opacity 0.65s var(--ease-luxury),
     transform 0.72s var(--ease-luxury);
-  will-change: opacity, transform;
 }
 
 .scroll-reveal.is-revealed {

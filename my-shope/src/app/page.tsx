@@ -57,14 +57,14 @@ export default function Home() {
 
     const interleaved: Product[] = [];
     const maxLen = buckets.reduce((max, b) => Math.max(max, b.length), 0);
-    for (let i = 0; i < maxLen; i++) {
+    for (let i = 0; i < maxLen && interleaved.length < 8; i++) {
       for (const bucket of buckets) {
-        if (bucket[i]) {
+        if (bucket[i] && interleaved.length < 8) {
           interleaved.push(bucket[i]);
         }
       }
     }
-    return interleaved.length > 0 ? interleaved : products;
+    return interleaved.length > 0 ? interleaved : products.slice(0, 8);
   })();
   const activeHeroIdx = heroIndex % Math.max(heroProducts.length, 1);
   const activeHero = heroProducts[activeHeroIdx] || products[0];
@@ -109,7 +109,7 @@ export default function Home() {
             <p className="text-sm font-semibold tracking-[0.22em] text-muted uppercase">
               Curated online luxury
             </p>
-            <h1 className="mt-4 font-display text-5xl leading-[1.05] font-semibold tracking-tight text-balance md:text-7xl">
+            <h1 className="mt-4 font-display text-4xl leading-[1.08] font-semibold tracking-tight text-balance sm:text-5xl md:text-7xl">
               Your dream piece, sourced.
             </h1>
             <p className="mt-6 max-w-md text-lg leading-relaxed text-pretty text-muted">
@@ -420,7 +420,7 @@ export default function Home() {
                 <div className="pointer-events-none absolute inset-y-0 right-0 z-10 w-16 md:w-28 bg-gradient-to-l from-[#f6f2ec] to-transparent" />
 
                 <div className="brand-marquee-track gap-6 px-3">
-                  {[...brands, ...brands, ...brands, ...brands].map((brand, idx) => {
+                  {(brands.length >= 6 ? [...brands, ...brands] : [...brands, ...brands, ...brands, ...brands]).map((brand, idx) => {
                     const countNum = products.filter(
                       (p) => p.brand.toLowerCase() === brand.name.toLowerCase()
                     ).length;
@@ -431,7 +431,7 @@ export default function Home() {
                     return (
                       <Link
                         key={`${brand.name}-${idx}`}
-                        className="group w-60 sm:w-68 shrink-0 rounded-2xl bg-[#fdfbf7] border border-line p-5 text-center text-ink no-underline shadow-sm transition duration-400 hover:-translate-y-1 hover:border-ink"
+                        className="group w-52 sm:w-64 shrink-0 rounded-2xl bg-[#fdfbf7] border border-line p-4 sm:p-5 text-center text-ink no-underline shadow-sm transition duration-400 hover:-translate-y-1 hover:border-ink"
                         href={`/brands/${brandToSlug(brand.name)}`}
                       >
                         <div className="aspect-[4/3] w-full overflow-hidden rounded-xl bg-card p-4 flex items-center justify-center">

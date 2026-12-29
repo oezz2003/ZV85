@@ -42,7 +42,7 @@ export default function Header() {
       <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-5 py-4 md:px-6">
         <Link
           href="/"
-          className="font-display text-xl tracking-[0.18em] text-[#2a201c] uppercase no-underline md:text-2xl active font-normal"
+          className="font-display text-lg sm:text-xl tracking-[0.14em] sm:tracking-[0.18em] text-[#2a201c] uppercase no-underline md:text-2xl active font-normal shrink-0"
         >
           ZV85 Boutique
         </Link>
