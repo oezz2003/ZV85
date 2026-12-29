@@ -9,48 +9,44 @@ export default function AboutPage() {
     <div className="flex flex-col min-h-screen bg-[#FAF7F2] text-[#1A1513]">
       <Header />
 
-      <main className="flex-1 py-16 md:py-24 px-6 md:px-12">
-        <div className="mx-auto max-w-6xl space-y-24">
-          
-          {/* Hero Section with expansive rounding and generous breathing room */}
-          <div className="grid gap-14 lg:grid-cols-[0.9fr_1fr] items-center">
-            <div className="relative">
-              <div className="aspect-square w-full rounded-[3rem] overflow-hidden bg-[#F2ECE1] border-2 border-[#E8DFD3] shadow-2xl relative">
-                <img
-                  src="/abdelrahman.jpg"
-                  alt="Abdelrahman Al-Hashimi"
-                  className="size-full object-cover object-[50%_48%]"
-                />
-                <div className="absolute bottom-6 inset-x-6 p-6 rounded-[2rem] bg-white/95 backdrop-blur-md border border-[#E8DFD3] flex items-center justify-between shadow-xl">
-                  <div>
-                    <h3 className="font-display font-extrabold text-lg text-[#1A1513]">Abdelrahman Al-Hashimi</h3>
-                    <p className="text-xs text-[#A39084] uppercase tracking-widest font-bold mt-0.5">Founder &amp; Head Sourcer</p>
-                  </div>
-                  <span className="text-xs font-bold px-4 py-1.5 rounded-full bg-[#C5EEF2] border border-[#9CDAE1] text-[#1A1513]">
-                    Online Only
-                  </span>
-                </div>
-              </div>
-            </div>
+      <main className="flex-1">
+        {/* Full-bleed Blended Hero Section */}
+        <section className="relative overflow-hidden bg-[#FAF7F2] border-b border-[#E8DFD3]/70">
+          {/* Left-side background portrait blended smoothly into #FAF7F2 */}
+          <div className="relative h-[420px] w-full lg:absolute lg:inset-y-0 lg:left-0 lg:h-full lg:w-[56%] pointer-events-none select-none">
+            <img
+              src="/abdelrahman.jpg"
+              alt="Abdelrahman Al-Hashimi"
+              className="size-full object-cover object-[50%_38%]"
+            />
+            {/* Smooth gradient blend into page background (right on desktop, bottom on mobile) */}
+            <div className="hidden lg:block absolute inset-0 bg-gradient-to-r from-[#FAF7F2]/10 via-[#FAF7F2]/45 via-55% to-[#FAF7F2]" />
+            <div className="lg:hidden absolute inset-0 bg-gradient-to-b from-transparent via-[#FAF7F2]/30 via-65% to-[#FAF7F2]" />
+            {/* Subtle top/bottom fade to harmonize with header & next section */}
+            <div className="hidden lg:block absolute inset-x-0 bottom-0 h-28 bg-gradient-to-t from-[#FAF7F2] to-transparent" />
+            <div className="hidden lg:block absolute inset-x-0 top-0 h-20 bg-gradient-to-b from-[#FAF7F2]/60 to-transparent" />
+          </div>
 
-            <div className="space-y-6">
-              <div className="inline-flex items-center gap-2.5 px-6 py-2.5 rounded-full bg-[#C5EEF2] border border-[#9CDAE1] text-xs font-bold tracking-[0.25em] text-[#1A1513] uppercase shadow-sm">
-                <Sparkles className="size-4 text-[#1A1513]" />
-                <span>The Story of ZV85 BOUTIQUE</span>
+          <div className="relative z-10 mx-auto max-w-6xl px-6 md:px-12 pb-16 pt-4 lg:py-24">
+            <div className="lg:ml-auto lg:w-[54%] space-y-6">
+              <div>
+                <h1 className="font-display text-4xl md:text-5xl font-extrabold tracking-tight text-[#1A1513] leading-[1.15]">
+                  The Story of ZV85 BOUTIQUE
+                </h1>
+                <p className="mt-2 text-xs uppercase tracking-[0.22em] text-[#8c7361] font-bold">
+                  Abdelrahman Al-Hashimi — Founder &amp; Head Sourcer
+                </p>
               </div>
-              <h1 className="font-display text-4xl md:text-5xl font-extrabold tracking-tight text-[#1A1513] leading-[1.15]">
-                The Story of ZV85 BOUTIQUE
-              </h1>
-              <p className="text-base md:text-lg text-[#6E5D53] leading-relaxed">
+              <p className="text-base md:text-lg text-[#5c4738] leading-relaxed">
                 Driven by a genuine passion for luxury brands, horology, and the art of fine jewelry, Abdelrahman Al-Hashimi founded <strong>ZV85 BOUTIQUE</strong> with a vision that extends beyond the concept of buying and collecting, aiming to establish an uncompromising standard of authenticity in the Egyptian market.
               </p>
-              <p className="text-base md:text-lg text-[#6E5D53] leading-relaxed">
+              <p className="text-base md:text-lg text-[#5c4738] leading-relaxed">
                 The idea was born from a deep appreciation for the craftsmanship, history, and details behind the creation of every timepiece and every piece of jewelry. Each piece carries a legacy of creativity in its design, reflecting years of expertise, precision, and attention to the finest details.
               </p>
-              <p className="text-base md:text-lg text-[#6E5D53] leading-relaxed">
+              <p className="text-base md:text-lg text-[#5c4738] leading-relaxed">
                 With this philosophy in mind, Abdelrahman Al-Hashimi adopts a selective approach to choosing its pieces and sourcing channels, ensuring the authenticity of every item before presenting it to clients.
               </p>
-              <p className="text-base md:text-lg text-[#6E5D53] leading-relaxed">
+              <p className="text-base md:text-lg text-[#5c4738] leading-relaxed">
                 Abdelrahman Al-Hashimi presents a curated selection of luxury timepieces, handbags, and jewelry, backed by a lifetime guarantee of authenticity and an unwavering commitment to ensuring that every acquisition is accompanied by the confidence and peace of mind it deserves.
               </p>
               <p className="text-sm font-bold tracking-wide text-[#2a201c] pt-1">
@@ -61,7 +57,7 @@ export default function AboutPage() {
                   href="https://www.instagram.com/zv85.boutique"
                   target="_blank"
                   rel="noreferrer"
-                  className="luxury-btn-primary"
+                  className="inline-flex items-center gap-2 rounded-xl bg-[#2a201c] px-6 py-3 text-sm font-semibold text-[#f6f2ec] hover:bg-[#43342d] transition shadow-md no-underline"
                 >
                   <span>Connect with us on Instagram</span>
                   <ExternalLink className="size-4 text-[#C5EEF2]" />
@@ -69,6 +65,9 @@ export default function AboutPage() {
               </div>
             </div>
           </div>
+        </section>
+
+        <div className="mx-auto max-w-6xl space-y-24 py-16 md:py-24 px-6 md:px-12">
 
           {/* Official Arabic Story */}
           <div
