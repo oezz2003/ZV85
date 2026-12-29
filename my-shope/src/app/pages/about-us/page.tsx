@@ -33,19 +33,28 @@ export default function AboutPage() {
               </div>
             </div>
 
-            <div className="space-y-8">
+            <div className="space-y-6">
               <div className="inline-flex items-center gap-2.5 px-6 py-2.5 rounded-full bg-[#C5EEF2] border border-[#9CDAE1] text-xs font-bold tracking-[0.25em] text-[#1A1513] uppercase shadow-sm">
                 <Sparkles className="size-4 text-[#1A1513]" />
-                <span>The Story of ZV85</span>
+                <span>The Story of ZV85 BOUTIQUE</span>
               </div>
-              <h1 className="font-display text-4xl md:text-6xl font-extrabold tracking-tight text-[#1A1513] leading-[1.12]">
-                Authentic Horology &amp; Curated Luxury Sourced from Cairo.
+              <h1 className="font-display text-4xl md:text-5xl font-extrabold tracking-tight text-[#1A1513] leading-[1.15]">
+                The Story of ZV85 BOUTIQUE
               </h1>
-              <p className="text-lg text-[#6E5D53] leading-relaxed">
-                Founded by Abdelrahman Al-Hashimi, <strong>ZV85 Boutique</strong> was established to set an absolute standard of authenticity in Egypt. In an industry crowded with anonymous feeds and gray claims, we stand by every piece physically.
+              <p className="text-base md:text-lg text-[#6E5D53] leading-relaxed">
+                Driven by a genuine passion for luxury brands, horology, and the art of fine jewelry, Abdelrahman Al-Hashimi founded <strong>ZV85 BOUTIQUE</strong> with a vision that extends beyond the concept of buying and collecting, aiming to establish an uncompromising standard of authenticity in the Egyptian market.
               </p>
-              <p className="text-lg text-[#6E5D53] leading-relaxed">
-                Every timepiece, designer bag, accessory, and jewel listed on this site is hand-selected, rigorously authenticated, and delivered directly to you through our online-only service — guaranteed 100% original.
+              <p className="text-base md:text-lg text-[#6E5D53] leading-relaxed">
+                The idea was born from a deep appreciation for the craftsmanship, history, and details behind the creation of every timepiece and every piece of jewelry. Each piece carries a legacy of creativity in its design, reflecting years of expertise, precision, and attention to the finest details.
+              </p>
+              <p className="text-base md:text-lg text-[#6E5D53] leading-relaxed">
+                With this philosophy in mind, Abdelrahman Al-Hashimi adopts a selective approach to choosing its pieces and sourcing channels, ensuring the authenticity of every item before presenting it to clients.
+              </p>
+              <p className="text-base md:text-lg text-[#6E5D53] leading-relaxed">
+                Abdelrahman Al-Hashimi presents a curated selection of luxury timepieces, handbags, and jewelry, backed by a lifetime guarantee of authenticity and an unwavering commitment to ensuring that every acquisition is accompanied by the confidence and peace of mind it deserves.
+              </p>
+              <p className="text-sm font-bold tracking-wide text-[#2a201c] pt-1">
+                One of the companies of The Husaynid Hashemite Family Group.
               </p>
               <div className="pt-2">
                 <a
@@ -59,6 +68,31 @@ export default function AboutPage() {
                 </a>
               </div>
             </div>
+          </div>
+
+          {/* Official Arabic Story */}
+          <div
+            dir="rtl"
+            className="p-8 md:p-12 rounded-[2.5rem] bg-[#efe9e0] border border-[#e2d8cb] space-y-5 shadow-sm text-right"
+          >
+            <h2 className="font-display text-3xl md:text-4xl font-extrabold text-[#1A1513]">
+              قصة ZV85 BOUTIQUE
+            </h2>
+            <p className="text-base md:text-lg text-[#5c4738] leading-loose">
+              بدافع شغفٍ حقيقي في العلامات الفاخرة والوقت وفنون صناعة المجوهرات، أسّس عبدالرحمن الهاشمي <strong>ZV85 Boutique</strong>، برؤية تتجاوز مفهوم البيع والاقتناء، وتهدف إلى ترسيخ معيار لا يقبل المساومة للأصالة في السوق المصري.
+            </p>
+            <p className="text-base md:text-lg text-[#5c4738] leading-loose">
+              انبثقت الفكرة من تقدير عميق للحرفية والتاريخ والتفاصيل التي تقف خلف صناعة كل ساعة وكل قطعة مجوهرات. فكل قطعة تحمل في تصميمها إرثًا من الإبداع، وتعكس سنوات من الخبرة والدقة والاهتمام بأدق التفاصيل.
+            </p>
+            <p className="text-base md:text-lg text-[#5c4738] leading-loose">
+              ومن هذا المنطلق، يتبنى عبدالرحمن الهاشمي نهجًا انتقائيًا في اختيار القطع ومصادرها، مع الحرص على التحقق من أصالة كل قطعة قبل تقديمها للعملاء.
+            </p>
+            <p className="text-base md:text-lg text-[#5c4738] leading-loose">
+              يقدم عبدالرحمن الهاشمي مجموعة مختارة من الساعات الفاخرة والحقائب والمجوهرات، مع ضمان دائم على الأصالة، والتزام راسخ بأن تحظى كل عملية اقتناء بالثقة والاطمئنان اللذين تستحقهما.
+            </p>
+            <p className="text-sm font-bold text-[#2a201c] pt-2">
+              إحدى شركات مجموعة الأسرة الحسينية الهاشمية.
+            </p>
           </div>
 
           {/* 3 Pillars / Standards with rounded-3xl and generous padding */}
