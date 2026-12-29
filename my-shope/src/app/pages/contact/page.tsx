@@ -59,13 +59,16 @@ export default function ContactPage() {
 
             <div className="p-6 rounded-2xl bg-[#fdfbf7] border border-[#e2d8cb] space-y-3 text-center shadow-sm">
               <div className="size-10 rounded-full bg-[#c5eef2] border border-[#9edae1] flex items-center justify-center mx-auto text-[#2a201c]">
-                <MapPin className="size-5" />
+                <Mail className="size-5" />
               </div>
-              <h3 className="font-bold text-base text-[#2a201c]">Online Delivery</h3>
-              <p className="text-xs text-[#5c4738]">Online-only service across Egypt</p>
-              <span className="inline-block text-xs font-bold text-[#8c7361]">
-                Secured Handover
-              </span>
+              <h3 className="font-bold text-base text-[#2a201c]">Email</h3>
+              <p className="text-xs text-[#5c4738]">For sourcing requests &amp; inquiries</p>
+              <a
+                href="mailto:zv85.boutique@gmail.com"
+                className="inline-block text-xs font-bold text-[#2a201c] underline decoration-[#9edae1] decoration-2 underline-offset-4 break-all"
+              >
+                zv85.boutique@gmail.com
+              </a>
             </div>
           </div>
 

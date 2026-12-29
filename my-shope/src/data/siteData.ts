@@ -21,6 +21,7 @@ export interface Product {
   brand: string;
   description?: string;
   variants?: ProductVariant[];
+  isPreOwned?: boolean;
 }
 
 export const PRODUCTS: Product[] = [
@@ -199,7 +200,7 @@ export const FAQS = [
   },
   {
     question: "Where do you ship from?",
-    answer: "Cairo, Egypt. Ask us on Instagram for the route and timing on your piece before you check out.",
+    answer: "Worldwide. We source from across the globe and can arrange direct delivery of your requested piece, wherever it may be.",
   },
   {
     question: "What if it is not as described?",

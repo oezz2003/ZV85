@@ -58,7 +58,7 @@ export async function POST(req: NextRequest) {
 
   try {
     const body = await req.json();
-    const { name, brand, category, price, image, images, description, variants } = body;
+    const { name, brand, category, price, image, images, description, variants, isPreOwned } = body;
 
     if (!name || !String(name).trim()) {
       return NextResponse.json({ error: "Product name is required" }, { status: 400 });
@@ -94,6 +94,7 @@ export async function POST(req: NextRequest) {
       images: cleanImages.length > 0 ? cleanImages : [primaryImage],
       description: description ? String(description).trim() : undefined,
       variants: normalizeVariants(variants),
+      isPreOwned: Boolean(isPreOwned),
     };
 
     const updated = [newProduct, ...products];
@@ -114,7 +115,7 @@ export async function PUT(req: NextRequest) {
 
   try {
     const body = await req.json();
-    const { id, name, brand, category, price, image, images, description, variants } = body;
+    const { id, name, brand, category, price, image, images, description, variants, isPreOwned } = body;
 
     if (!id) {
       return NextResponse.json({ error: "Product ID is required" }, { status: 400 });
@@ -148,6 +149,7 @@ export async function PUT(req: NextRequest) {
           ? String(description).trim() || undefined
           : existing.description,
       variants: variants !== undefined ? normalizeVariants(variants) : existing.variants,
+      isPreOwned: isPreOwned !== undefined ? Boolean(isPreOwned) : existing.isPreOwned,
     };
 
     const updated = [...products];

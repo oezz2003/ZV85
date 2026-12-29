@@ -42,6 +42,10 @@ export default function ProductDetailClient({ product }: ProductDetailClientProp
   const displayPrice =
     selectedSize?.price || selectedColor?.price || product.price;
 
+  const isAlreadyPreOwned =
+    Boolean(product.isPreOwned) ||
+    /pre[\s-]?owned/i.test(`${product.name} ${product.description || ""}`);
+
   return (
     <div className="grid gap-12 lg:grid-cols-2 lg:items-start">
       {/* Gallery / Images */}
@@ -72,9 +76,16 @@ export default function ProductDetailClient({ product }: ProductDetailClientProp
       {/* Product Meta & Actions */}
       <div className="space-y-8">
         <div>
-          <span className="text-xs uppercase tracking-[0.22em] text-[#8c7361] font-bold">
-            {product.brand} • {product.category}
-          </span>
+          <div className="flex flex-wrap items-center gap-2.5">
+            <span className="text-xs uppercase tracking-[0.22em] text-[#8c7361] font-bold">
+              {product.brand} • {product.category}
+            </span>
+            {isAlreadyPreOwned && (
+              <span className="px-2.5 py-0.5 rounded-full bg-[#efe9e0] border border-[#d7ccc0] text-[10px] font-bold uppercase tracking-wider text-[#2a201c]">
+                Pre-Owned
+              </span>
+            )}
+          </div>
           <h1 className="mt-2 font-display text-3xl font-bold tracking-tight text-[#2a201c] md:text-5xl">
             {product.name}
           </h1>
@@ -179,8 +190,8 @@ export default function ProductDetailClient({ product }: ProductDetailClientProp
           )}
         </div>
 
-        {/* Action Button (WhatsApp only — Chat on Instagram removed per client request) */}
-        <div className="space-y-4 pt-4 border-t border-[#e2d8cb]">
+        {/* Action Buttons */}
+        <div className="space-y-3 pt-4 border-t border-[#e2d8cb]">
           <a
             href={WHATSAPP_URL}
             target="_blank"
@@ -190,6 +201,22 @@ export default function ProductDetailClient({ product }: ProductDetailClientProp
             <MessageCircle className="size-4 text-[#c5eef2]" />
             <span>Inquire &amp; Order via WhatsApp</span>
           </a>
+
+          {!isAlreadyPreOwned && (
+            <a
+              href={WHATSAPP_URL}
+              target="_blank"
+              rel="noreferrer"
+              className="w-full flex flex-col items-center justify-center rounded-xl border border-[#9edae1] bg-[#c5eef2]/45 px-6 py-3.5 text-center transition hover:bg-[#c5eef2]/80 no-underline"
+            >
+              <span className="text-xs font-bold tracking-wider text-[#2a201c] uppercase">
+                Looking for a better price?
+              </span>
+              <span className="mt-0.5 text-xs text-[#5c4738]">
+                Ask us about the pre-owned option.
+              </span>
+            </a>
+          )}
         </div>
 
         {/* Specifications Box */}

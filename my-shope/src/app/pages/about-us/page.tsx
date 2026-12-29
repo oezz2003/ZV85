@@ -132,10 +132,10 @@ export default function AboutPage() {
                   <Eye className="size-8" />
                 </div>
                 <h3 className="font-display text-2xl font-bold text-[#1A1513]">
-                  High-Fidelity Honesty
+                  Transparent Representation
                 </h3>
                 <p className="text-sm text-[#6E5D53] leading-relaxed">
-                  All photographs are taken of the exact physical inventory piece. No stock images, no deceptive digital editing.
+                  Every product is presented with clear and accurate descriptions. Images are sourced from official brand channels or our own photography, ensuring a reliable representation of the design and details of each piece.
                 </p>
               </div>
             </div>

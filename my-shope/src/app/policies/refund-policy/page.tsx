@@ -46,7 +46,12 @@ export default function AuthenticityPolicyPage() {
 
             <h2 className="font-display text-2xl font-bold text-[#2a201c]">Inspection &amp; Verification</h2>
             <p>
-              When a piece is acquired, clients are provided with full transparency. Any provenance documents, original boxes, warranty booklets, or appraisal certificates are clearly documented on the piece's listing and confirmed prior to handover.
+              When a piece is acquired, clients are provided with full transparency. Any provenance documents, original boxes, warranty booklets, or appraisal certificates are clearly documented on the piece&apos;s listing and confirmed prior to handover.
+            </p>
+
+            <h2 className="font-display text-2xl font-bold text-[#2a201c]">Lifetime Authenticity Guarantee</h2>
+            <p>
+              Every piece acquired from ZV85 Boutique is backed by our lifetime authenticity guarantee. Should any piece ever be proven inauthentic, we guarantee a full refund of the purchase price, with no exceptions.
             </p>
           </div>
         </div>

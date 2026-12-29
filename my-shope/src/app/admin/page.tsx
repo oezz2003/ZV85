@@ -61,6 +61,7 @@ export default function AdminDashboard() {
   const [newCategory, setNewCategory] = useState<string>("WATCHES");
   const [newPrice, setNewPrice] = useState("");
   const [newDescription, setNewDescription] = useState("");
+  const [newIsPreOwned, setNewIsPreOwned] = useState(false);
   const [newImg, setNewImg] = useState("");
   const [newImages, setNewImages] = useState<string[]>([]);
   const [newVariants, setNewVariants] = useState<ProductVariant[]>([]);
@@ -242,6 +243,7 @@ export default function AdminDashboard() {
     setNewCategory("WATCHES");
     setNewPrice("");
     setNewDescription("");
+    setNewIsPreOwned(false);
     setNewImg("");
     setNewImages([]);
     setNewVariants([]);
@@ -255,6 +257,7 @@ export default function AdminDashboard() {
     setNewCategory(product.category);
     setNewPrice(product.price);
     setNewDescription(product.description || "");
+    setNewIsPreOwned(Boolean(product.isPreOwned));
     setNewImg("");
     setNewImages(
       product.images && product.images.length > 0
@@ -349,6 +352,7 @@ export default function AdminDashboard() {
           images: newImages.length > 0 ? newImages : newImg.trim() ? [newImg.trim()] : [],
           description: newDescription,
           variants: newVariants,
+          isPreOwned: newIsPreOwned,
         }),
       });
 
@@ -367,6 +371,7 @@ export default function AdminDashboard() {
       setNewBrand("");
       setNewPrice("");
       setNewDescription("");
+      setNewIsPreOwned(false);
       setNewImg("");
       setNewImages([]);
       setNewVariants([]);
@@ -1434,6 +1439,23 @@ export default function AdminDashboard() {
                   className="w-full bg-[#efe9e0] border border-[#e2d8cb] rounded-xl px-4 py-2 text-sm text-[#2a201c] focus:outline-none focus:border-[#9edae1]"
                 />
               </div>
+
+              <label className="flex items-center gap-3 p-3 rounded-xl bg-[#efe9e0]/70 border border-[#e2d8cb] cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={newIsPreOwned}
+                  onChange={(e) => setNewIsPreOwned(e.target.checked)}
+                  className="size-4 accent-[#2a201c] cursor-pointer"
+                />
+                <div>
+                  <span className="block text-xs font-bold uppercase text-[#2a201c]">
+                    Pre-Owned Piece
+                  </span>
+                  <span className="block text-[11px] text-[#5c4738]">
+                    Shows the Pre-Owned badge and hides the &ldquo;Ask about pre-owned option&rdquo; button.
+                  </span>
+                </div>
+              </label>
 
               <div className="space-y-2">
                 <label className="block text-xs uppercase text-[#5c4738] font-bold">
