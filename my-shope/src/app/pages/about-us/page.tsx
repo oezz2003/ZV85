@@ -19,7 +19,7 @@ export default function AboutPage() {
                 <img
                   src="/abdelrahman.jpg"
                   alt="Abdelrahman Al-Hashimi"
-                  className="size-full object-cover object-top"
+                  className="size-full object-cover object-[50%_48%]"
                 />
                 <div className="absolute bottom-6 inset-x-6 p-6 rounded-[2rem] bg-white/95 backdrop-blur-md border border-[#E8DFD3] flex items-center justify-between shadow-xl">
                   <div>
