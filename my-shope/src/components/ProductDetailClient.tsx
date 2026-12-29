@@ -42,6 +42,25 @@ export default function ProductDetailClient({ product }: ProductDetailClientProp
   const displayPrice =
     selectedSize?.price || selectedColor?.price || product.price;
 
+  const computedDiscount = (() => {
+    if (product.discountPercent && product.discountPercent > 0) {
+      return product.discountPercent;
+    }
+    if (!product.retailPrice) return undefined;
+    const retailNum = Number(product.retailPrice.replace(/[^0-9.]/g, ""));
+    const currentNum = Number(displayPrice.replace(/[^0-9.]/g, ""));
+    if (retailNum > 0 && currentNum > 0 && retailNum > currentNum) {
+      return Math.round(((retailNum - currentNum) / retailNum) * 100);
+    }
+    return undefined;
+  })();
+
+  const showRetailComparison = Boolean(
+    product.retailPrice &&
+      product.retailPrice !== "Price on Request" &&
+      displayPrice !== "Price on Request"
+  );
+
   const isAlreadyPreOwned =
     Boolean(product.isPreOwned) ||
     /pre[\s-]?owned/i.test(`${product.name} ${product.description || ""}`);
@@ -90,14 +109,43 @@ export default function ProductDetailClient({ product }: ProductDetailClientProp
             {product.name}
           </h1>
 
-          <div className="mt-6 flex items-baseline gap-4">
-            <span className="text-xs uppercase tracking-wider text-[#8c7361] font-medium">
-              Price:
-            </span>
-            <span className="font-display text-4xl font-bold text-[#2a201c]">
-              {displayPrice}
-            </span>
-          </div>
+          {showRetailComparison ? (
+            <div className="mt-6 space-y-3">
+              <div>
+                <span className="block text-[11px] uppercase tracking-[0.18em] text-[#8c7361] font-bold">
+                  Retail Price
+                </span>
+                <span className="mt-0.5 block text-lg text-[#8c7361] line-through tabular-nums">
+                  {product.retailPrice}
+                </span>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-3">
+                <div>
+                  <span className="block text-[11px] uppercase tracking-[0.18em] text-[#8c7361] font-bold">
+                    Our Price
+                  </span>
+                  <span className="mt-0.5 block font-display text-4xl font-bold text-[#9e2a2b] tabular-nums">
+                    {displayPrice}
+                  </span>
+                </div>
+                {computedDiscount && computedDiscount > 0 && (
+                  <span className="inline-flex items-center px-3 py-1 rounded-full bg-[#e63946] text-white text-xs font-bold uppercase tracking-wide shadow-sm self-end mb-1.5">
+                    {computedDiscount}% OFF
+                  </span>
+                )}
+              </div>
+            </div>
+          ) : (
+            <div className="mt-6 flex items-baseline gap-4">
+              <span className="text-xs uppercase tracking-wider text-[#8c7361] font-medium">
+                Price:
+              </span>
+              <span className="font-display text-4xl font-bold text-[#2a201c]">
+                {displayPrice}
+              </span>
+            </div>
+          )}
 
           {/* Color Variants */}
           {colorVariants.length > 0 && (
@@ -219,28 +267,41 @@ export default function ProductDetailClient({ product }: ProductDetailClientProp
           )}
         </div>
 
-        {/* Specifications Box */}
+        {/* Specifications Box (Dynamic from dashboard, with fallback defaults) */}
         <div className="p-6 rounded-2xl bg-[#fdfbf7] border border-[#e2d8cb] space-y-4 shadow-sm">
           <h3 className="text-sm uppercase tracking-wider font-bold text-[#2a201c]">
             Piece Specifications
           </h3>
           <dl className="divide-y divide-[#e2d8cb] text-sm">
-            <div className="py-2.5 flex justify-between">
-              <dt className="text-[#8c7361]">Condition</dt>
-              <dd className="text-[#2a201c] font-medium">Original Verified</dd>
-            </div>
-            <div className="py-2.5 flex justify-between">
-              <dt className="text-[#8c7361]">Authenticity</dt>
-              <dd className="text-[#2a201c] font-bold">100% Original</dd>
-            </div>
-            <div className="py-2.5 flex justify-between">
-              <dt className="text-[#8c7361]">Brand</dt>
-              <dd className="text-[#2a201c] font-medium">{product.brand}</dd>
-            </div>
-            <div className="py-2.5 flex justify-between">
-              <dt className="text-[#8c7361]">Ships From</dt>
-              <dd className="text-[#2a201c] font-medium">Cairo, Egypt (Online Only)</dd>
-            </div>
+            {product.specs && product.specs.length > 0 ? (
+              product.specs.map((spec, idx) => (
+                <div key={`${spec.label}-${idx}`} className="py-2.5 flex justify-between gap-4">
+                  <dt className="text-[#8c7361]">{spec.label}</dt>
+                  <dd className="text-[#2a201c] font-medium text-right">{spec.value}</dd>
+                </div>
+              ))
+            ) : (
+              <>
+                <div className="py-2.5 flex justify-between">
+                  <dt className="text-[#8c7361]">Condition</dt>
+                  <dd className="text-[#2a201c] font-medium">
+                    {isAlreadyPreOwned ? "Pre-Owned (Verified)" : "Original Verified"}
+                  </dd>
+                </div>
+                <div className="py-2.5 flex justify-between">
+                  <dt className="text-[#8c7361]">Authenticity</dt>
+                  <dd className="text-[#2a201c] font-bold">100% Original</dd>
+                </div>
+                <div className="py-2.5 flex justify-between">
+                  <dt className="text-[#8c7361]">Brand</dt>
+                  <dd className="text-[#2a201c] font-medium">{product.brand}</dd>
+                </div>
+                <div className="py-2.5 flex justify-between">
+                  <dt className="text-[#8c7361]">Ships From</dt>
+                  <dd className="text-[#2a201c] font-medium">Worldwide</dd>
+                </div>
+              </>
+            )}
           </dl>
         </div>
       </div>

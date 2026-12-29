@@ -1,7 +1,21 @@
 import { NextRequest, NextResponse } from "next/server";
 import { revalidatePath } from "next/cache";
 import { getProducts, saveProducts, formatProductPrice } from "@/lib/productsStore";
-import { Product, ProductVariant } from "@/data/siteData";
+import { Product, ProductVariant, ProductSpec } from "@/data/siteData";
+
+function normalizeSpecs(raw: unknown): ProductSpec[] | undefined {
+  if (!Array.isArray(raw)) return undefined;
+  const cleaned: ProductSpec[] = [];
+  for (const item of raw) {
+    if (!item || typeof item !== "object") continue;
+    const s = item as Record<string, unknown>;
+    const label = String(s.label || "").trim();
+    const value = String(s.value || "").trim();
+    if (!label || !value) continue;
+    cleaned.push({ label, value });
+  }
+  return cleaned.length > 0 ? cleaned : undefined;
+}
 
 function normalizeVariants(raw: unknown): ProductVariant[] | undefined {
   if (!Array.isArray(raw)) return undefined;
@@ -51,6 +65,27 @@ export async function GET() {
   return NextResponse.json(products);
 }
 
+function parseNumericPrice(price?: string): number | null {
+  if (!price) return null;
+  const cleaned = price.replace(/[^0-9.]/g, "");
+  if (!cleaned) return null;
+  const num = Number(cleaned);
+  return Number.isFinite(num) && num > 0 ? num : null;
+}
+
+function computeDiscountPercent(retailPrice?: string, ourPrice?: string, explicit?: unknown): number | undefined {
+  if (explicit !== undefined && explicit !== null && String(explicit).trim() !== "") {
+    const n = Number(explicit);
+    if (Number.isFinite(n) && n > 0 && n < 100) return Math.round(n);
+  }
+  const retail = parseNumericPrice(retailPrice);
+  const current = parseNumericPrice(ourPrice);
+  if (retail && current && retail > current) {
+    return Math.round(((retail - current) / retail) * 100);
+  }
+  return undefined;
+}
+
 export async function POST(req: NextRequest) {
   if (!isAdminAuthenticated(req)) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
@@ -58,7 +93,7 @@ export async function POST(req: NextRequest) {
 
   try {
     const body = await req.json();
-    const { name, brand, category, price, image, images, description, variants, isPreOwned } = body;
+    const { name, brand, category, price, retailPrice, discountPercent, image, images, description, variants, specs, isPreOwned } = body;
 
     if (!name || !String(name).trim()) {
       return NextResponse.json({ error: "Product name is required" }, { status: 400 });
@@ -83,17 +118,27 @@ export async function POST(req: NextRequest) {
       String(image || "").trim() ||
       "https://images.unsplash.com/photo-1522335789203-aabd1fc54bc9?auto=format&fit=crop&q=80&w=800";
 
+    const formattedPrice = formatProductPrice(String(price || "Price on Request"));
+    const formattedRetailPrice =
+      retailPrice && String(retailPrice).trim()
+        ? formatProductPrice(String(retailPrice))
+        : undefined;
+    const finalDiscount = computeDiscountPercent(formattedRetailPrice, formattedPrice, discountPercent);
+
     const newProduct: Product = {
       id,
       name: String(name).trim(),
       brand: String(brand || "Boutique Selection").trim(),
       category: (category || "WATCHES") as Product["category"],
-      price: formatProductPrice(String(price || "Price on Request")),
+      price: formattedPrice,
+      retailPrice: formattedRetailPrice && formattedRetailPrice !== "Price on Request" ? formattedRetailPrice : undefined,
+      discountPercent: finalDiscount,
       href: `/products/${id}`,
       image: primaryImage,
       images: cleanImages.length > 0 ? cleanImages : [primaryImage],
       description: description ? String(description).trim() : undefined,
       variants: normalizeVariants(variants),
+      specs: normalizeSpecs(specs),
       isPreOwned: Boolean(isPreOwned),
     };
 
@@ -115,7 +160,7 @@ export async function PUT(req: NextRequest) {
 
   try {
     const body = await req.json();
-    const { id, name, brand, category, price, image, images, description, variants, isPreOwned } = body;
+    const { id, name, brand, category, price, retailPrice, discountPercent, image, images, description, variants, specs, isPreOwned } = body;
 
     if (!id) {
       return NextResponse.json({ error: "Product ID is required" }, { status: 400 });
@@ -136,12 +181,29 @@ export async function PUT(req: NextRequest) {
       (cleanImages && cleanImages[0]) ||
       (image !== undefined ? String(image).trim() || existing.image : existing.image);
 
+    const nextPrice = price !== undefined ? formatProductPrice(String(price)) : existing.price;
+    const nextRetailRaw =
+      retailPrice !== undefined
+        ? String(retailPrice).trim()
+          ? formatProductPrice(String(retailPrice))
+          : undefined
+        : existing.retailPrice;
+    const nextRetailPrice =
+      nextRetailRaw && nextRetailRaw !== "Price on Request" ? nextRetailRaw : undefined;
+    const nextDiscount = computeDiscountPercent(
+      nextRetailPrice,
+      nextPrice,
+      discountPercent !== undefined ? discountPercent : undefined
+    );
+
     const updatedProduct: Product = {
       ...existing,
       name: name !== undefined ? String(name).trim() : existing.name,
       brand: brand !== undefined ? String(brand).trim() : existing.brand,
       category: (category !== undefined ? category : existing.category) as Product["category"],
-      price: price !== undefined ? formatProductPrice(String(price)) : existing.price,
+      price: nextPrice,
+      retailPrice: nextRetailPrice,
+      discountPercent: nextDiscount,
       image: nextPrimaryImage,
       images: cleanImages && cleanImages.length > 0 ? cleanImages : [nextPrimaryImage],
       description:
@@ -149,6 +211,7 @@ export async function PUT(req: NextRequest) {
           ? String(description).trim() || undefined
           : existing.description,
       variants: variants !== undefined ? normalizeVariants(variants) : existing.variants,
+      specs: specs !== undefined ? normalizeSpecs(specs) : existing.specs,
       isPreOwned: isPreOwned !== undefined ? Boolean(isPreOwned) : existing.isPreOwned,
     };
 

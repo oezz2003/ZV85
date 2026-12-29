@@ -30,7 +30,7 @@ import {
   Globe,
   Pencil
 } from "lucide-react";
-import { PRODUCTS, BRANDS as INITIAL_BRANDS, Product, ProductVariant } from "@/data/siteData";
+import { PRODUCTS, BRANDS as INITIAL_BRANDS, Product, ProductVariant, ProductSpec } from "@/data/siteData";
 
 export default function AdminDashboard() {
   // Authentication states
@@ -60,11 +60,14 @@ export default function AdminDashboard() {
   const [newBrand, setNewBrand] = useState("");
   const [newCategory, setNewCategory] = useState<string>("WATCHES");
   const [newPrice, setNewPrice] = useState("");
+  const [newRetailPrice, setNewRetailPrice] = useState("");
+  const [newDiscountPercent, setNewDiscountPercent] = useState("");
   const [newDescription, setNewDescription] = useState("");
   const [newIsPreOwned, setNewIsPreOwned] = useState(false);
   const [newImg, setNewImg] = useState("");
   const [newImages, setNewImages] = useState<string[]>([]);
   const [newVariants, setNewVariants] = useState<ProductVariant[]>([]);
+  const [newSpecs, setNewSpecs] = useState<ProductSpec[]>([]);
   const [variantUploadingId, setVariantUploadingId] = useState<string | null>(null);
   const [uploading, setUploading] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -242,11 +245,14 @@ export default function AdminDashboard() {
     setNewBrand("");
     setNewCategory("WATCHES");
     setNewPrice("");
+    setNewRetailPrice("");
+    setNewDiscountPercent("");
     setNewDescription("");
     setNewIsPreOwned(false);
     setNewImg("");
     setNewImages([]);
     setNewVariants([]);
+    setNewSpecs([]);
     setShowAddModal(true);
   };
 
@@ -256,6 +262,10 @@ export default function AdminDashboard() {
     setNewBrand(product.brand);
     setNewCategory(product.category);
     setNewPrice(product.price);
+    setNewRetailPrice(product.retailPrice || "");
+    setNewDiscountPercent(
+      product.discountPercent ? String(product.discountPercent) : ""
+    );
     setNewDescription(product.description || "");
     setNewIsPreOwned(Boolean(product.isPreOwned));
     setNewImg("");
@@ -267,6 +277,7 @@ export default function AdminDashboard() {
         : []
     );
     setNewVariants(product.variants ? [...product.variants] : []);
+    setNewSpecs(product.specs ? product.specs.map((s) => ({ ...s })) : []);
     setShowAddModal(true);
   };
 
@@ -348,10 +359,13 @@ export default function AdminDashboard() {
           brand: newBrand || "Boutique Selection",
           category: newCategory,
           price: newPrice,
+          retailPrice: newRetailPrice,
+          discountPercent: newDiscountPercent,
           image: newImages[0] || newImg.trim() || undefined,
           images: newImages.length > 0 ? newImages : newImg.trim() ? [newImg.trim()] : [],
           description: newDescription,
           variants: newVariants,
+          specs: newSpecs,
           isPreOwned: newIsPreOwned,
         }),
       });
@@ -375,6 +389,7 @@ export default function AdminDashboard() {
       setNewImg("");
       setNewImages([]);
       setNewVariants([]);
+      setNewSpecs([]);
     } catch (err) {
       console.error(err);
       alert("Error saving product");
@@ -1409,7 +1424,7 @@ export default function AdminDashboard() {
               </div>
 
               <div>
-                <label className="block text-xs uppercase text-[#5c4738] font-bold mb-1">Price</label>
+                <label className="block text-xs uppercase text-[#5c4738] font-bold mb-1">Our Price</label>
                 <div className="flex gap-2">
                   <input
                     type="text"
@@ -1426,6 +1441,35 @@ export default function AdminDashboard() {
                   >
                     Price on Request
                   </button>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-xs uppercase text-[#5c4738] font-bold mb-1">
+                    Retail Price (optional)
+                  </label>
+                  <input
+                    type="text"
+                    placeholder="e.g. 160000"
+                    value={newRetailPrice}
+                    onChange={(e) => setNewRetailPrice(e.target.value)}
+                    className="w-full bg-[#efe9e0] border border-[#e2d8cb] rounded-xl px-4 py-2 text-sm text-[#2a201c] focus:outline-none focus:border-[#9edae1]"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs uppercase text-[#5c4738] font-bold mb-1">
+                    Discount % (auto if empty)
+                  </label>
+                  <input
+                    type="number"
+                    min={1}
+                    max={99}
+                    placeholder="Auto calculated"
+                    value={newDiscountPercent}
+                    onChange={(e) => setNewDiscountPercent(e.target.value)}
+                    className="w-full bg-[#efe9e0] border border-[#e2d8cb] rounded-xl px-4 py-2 text-sm text-[#2a201c] focus:outline-none focus:border-[#9edae1]"
+                  />
                 </div>
               </div>
 
@@ -1544,6 +1588,69 @@ export default function AdminDashboard() {
                             ✕
                           </button>
                         </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+
+              {/* Dynamic Piece Specifications */}
+              <div className="space-y-3 pt-4 border-t border-[#e2d8cb]">
+                <div className="flex items-center justify-between gap-2">
+                  <label className="block text-xs uppercase text-[#5c4738] font-bold">
+                    Piece Specifications ({newSpecs.length})
+                  </label>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setNewSpecs((prev) => [...prev, { label: "", value: "" }])
+                    }
+                    className="px-3 py-1 rounded-lg bg-[#efe9e0] border border-[#e2d8cb] text-xs font-semibold text-[#2a201c] hover:border-[#2a201c] transition cursor-pointer"
+                  >
+                    + Add Spec
+                  </button>
+                </div>
+
+                {newSpecs.length > 0 && (
+                  <div className="space-y-2">
+                    {newSpecs.map((spec, idx) => (
+                      <div key={idx} className="flex items-center gap-2">
+                        <input
+                          type="text"
+                          placeholder="Label (e.g. Case Size)"
+                          value={spec.label}
+                          onChange={(e) =>
+                            setNewSpecs((prev) =>
+                              prev.map((s, i) =>
+                                i === idx ? { ...s, label: e.target.value } : s
+                              )
+                            )
+                          }
+                          className="w-2/5 bg-[#efe9e0] border border-[#e2d8cb] rounded-lg px-3 py-1.5 text-xs text-[#2a201c] focus:outline-none focus:border-[#9edae1]"
+                        />
+                        <input
+                          type="text"
+                          placeholder="Value (e.g. 41mm)"
+                          value={spec.value}
+                          onChange={(e) =>
+                            setNewSpecs((prev) =>
+                              prev.map((s, i) =>
+                                i === idx ? { ...s, value: e.target.value } : s
+                              )
+                            )
+                          }
+                          className="flex-1 bg-[#efe9e0] border border-[#e2d8cb] rounded-lg px-3 py-1.5 text-xs text-[#2a201c] focus:outline-none focus:border-[#9edae1]"
+                        />
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setNewSpecs((prev) => prev.filter((_, i) => i !== idx))
+                          }
+                          className="px-2 py-1 text-xs font-bold text-red-600 hover:text-red-800 cursor-pointer"
+                          title="Remove spec"
+                        >
+                          ✕
+                        </button>
                       </div>
                     ))}
                   </div>

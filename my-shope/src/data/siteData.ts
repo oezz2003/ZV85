@@ -1,6 +1,11 @@
 export const WHATSAPP_URL =
   process.env.NEXT_PUBLIC_WHATSAPP_URL || "https://wa.me/message/DZFFTCIJVWOQK1";
 
+export interface ProductSpec {
+  label: string;
+  value: string;
+}
+
 export interface ProductVariant {
   id: string;
   type: "SIZE" | "COLOR";
@@ -15,12 +20,15 @@ export interface Product {
   name: string;
   category: "WATCHES" | "BAGS" | "JEWELRY" | "ACCESSORIES";
   price: string;
+  retailPrice?: string;
+  discountPercent?: number;
   href: string;
   image: string;
   images?: string[];
   brand: string;
   description?: string;
   variants?: ProductVariant[];
+  specs?: ProductSpec[];
   isPreOwned?: boolean;
 }
 
